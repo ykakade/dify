@@ -80,11 +80,12 @@ const OutputPanel = ({ isRunning, outputs, error, height }: OutputPanelProps) =>
       {!isTextOutput && outputs && Object.keys(outputs).length > 0 && height! > 0 && (
         <div className="flex flex-col gap-2">
           <CodeEditor
-            showFileList
+            // The panel already lists the files of a single output above the editor.
+            showFileList={fileList.length === 0}
             readOnly
             title="Output"
             language={CodeLanguage.json}
-            value={JSON.stringify(outputs, null, 2)}
+            value={outputs}
             isJSONStringifyBeauty
             height={height ? (height - 16) / 2 : undefined}
           />
