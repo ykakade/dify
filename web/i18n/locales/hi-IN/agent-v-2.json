@@ -1,4 +1,6 @@
 {
+  "agentDetail.access.conversationVersion.description": "मौजूदा बातचीत अगले संदेश पर नवीनतम प्रकाशित संस्करण पर चली जाती हैं। बंद होने पर, हर बातचीत उसी संस्करण पर रहती है जिससे वह शुरू हुई थी।",
+  "agentDetail.access.conversationVersion.title": "नवीनतम संस्करण का अनुसरण करें",
   "agentDetail.access.copyAccessUrl": "एक्सेस URL कॉपी करें",
   "agentDetail.access.copyFailed": "संदर्भ कॉपी करने में विफल।",
   "agentDetail.access.copyServiceEndpoint": "सेवा API एंडपॉइंट कॉपी करें",

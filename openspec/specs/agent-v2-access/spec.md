@@ -20,6 +20,11 @@ The system SHALL present the access options available for a published Agent and 
 - **WHEN** a caller uses Console Service API access management to read or change access for an Agent outside their current workspace
 - **THEN** the system reports the Agent as not found and does not change its access settings
 
+#### Scenario: Change the conversation version setting
+
+- **WHEN** a user who can manage the Access Point of an Agent turns on following the latest published version
+- **THEN** the setting is saved for that Agent, and no conversation changes version before its own next turn
+
 ## Verification References
 
-- [Console Agent API tests](../../../api/tests/unit_tests/controllers/console/agent/test_api_access.py) cover read-only access, unpublished Agents, and workspace isolation for the Service API toggle. [Conversation Runtime](../agent-v2-conversation-runtime/spec.md) defines snapshot selection once a request is admitted.
+- [Console Agent API tests](../../../api/tests/unit_tests/controllers/console/agent/test_api_access.py) cover read-only access, unpublished Agents, and workspace isolation for the Service API toggle and the conversation version setting. [Conversation Runtime](../agent-v2-conversation-runtime/spec.md) defines snapshot selection once a request is admitted.

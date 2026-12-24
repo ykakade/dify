@@ -271,6 +271,10 @@ export const consoleRoutes: ConsoleRoutes = {
           },
         },
       },
+      conversationVersion: {
+        get: 'GET /agent/{agent_id}/conversation-version',
+        put: 'PUT /agent/{agent_id}/conversation-version',
+      },
       copy: { post: 'POST /agent/{agent_id}/copy' },
       debugConversation: { refresh: { post: 'POST /agent/{agent_id}/debug-conversation/refresh' } },
       difyctlPat: {

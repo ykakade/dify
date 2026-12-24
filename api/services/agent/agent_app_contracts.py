@@ -81,6 +81,17 @@ class AgentApiAccessChange:
 
 
 @dataclass(frozen=True, slots=True)
+class AgentConversationVersionPolicy:
+    """Which published version the existing conversations of a tenant-owned Agent App run on.
+
+    ``follow_latest`` False keeps every conversation on the version it started with.
+    True moves a conversation to the active version when its next turn can do so safely.
+    """
+
+    follow_latest: bool
+
+
+@dataclass(frozen=True, slots=True)
 class AgentAppDetail:
     """Detached Agent identity, app presentation and current editor's Build conversation."""
 

@@ -13,6 +13,7 @@ from services.agent.agent_app_contracts import (
     AgentAppDetail,
     AgentAppListPage,
     AgentAppNotFoundError,
+    AgentConversationVersionPolicy,
     AgentReferencingWorkflow,
 )
 from services.agent.agent_config_contracts import AgentConfigSelection
@@ -101,6 +102,43 @@ class AgentApiAccessService:
         if result.changed:
             self._notify_updated(context.active_workspace_id, result.access.app_id)
         return result.access
+
+
+class AgentConversationVersionStore(Protocol):
+    """Read and update the conversation version policy within the Agent App's tenant scope."""
+
+    def get_conversation_version_policy(self, *, tenant_id: str, agent_id: str) -> AgentConversationVersionPolicy:
+        """Return the policy, or raise AgentAppNotFoundError for an inaccessible Agent."""
+        ...
+
+    def set_conversation_version_policy(
+        self, *, tenant_id: str, agent_id: str, account_id: str, follow_latest: bool
+    ) -> AgentConversationVersionPolicy:
+        """Commit the policy and return it, or raise AgentAppNotFoundError without writing."""
+        ...
+
+
+class AgentConversationVersionService:
+    """Manage whether existing conversations follow newly published Agent versions."""
+
+    def __init__(self, *, store: AgentConversationVersionStore) -> None:
+        """Use the injected store to resolve tenant-scoped Agent App data."""
+        self._store = store
+
+    def get(self, context: RequestContext, agent_id: str) -> AgentConversationVersionPolicy:
+        """Return the policy of an Agent in the admitted workspace, or raise if absent."""
+        return self._store.get_conversation_version_policy(tenant_id=context.active_workspace_id, agent_id=agent_id)
+
+    def set_follow_latest(
+        self, context: RequestContext, agent_id: str, follow_latest: bool
+    ) -> AgentConversationVersionPolicy:
+        """Commit the policy. No conversation moves until its own next turn."""
+        return self._store.set_conversation_version_policy(
+            tenant_id=context.active_workspace_id,
+            agent_id=agent_id,
+            account_id=context.account_id,
+            follow_latest=follow_latest,
+        )
 
 
 class AgentAppDeletionStore(Protocol):

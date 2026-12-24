@@ -22,6 +22,9 @@ vi.mock('@/context/i18n', () => ({
 vi.mock('../components/web-app-access-card', () => ({ WebAppAccessCard: () => null }))
 vi.mock('../components/service-api-access-card', () => ({ ServiceApiAccessCard: () => null }))
 vi.mock('../components/workflow-references-table', () => ({ WorkflowReferencesTable: () => null }))
+vi.mock('../components/conversation-version-setting', () => ({
+  ConversationVersionSetting: () => null,
+}))
 
 vi.mock('react-i18next', async () => {
   const { createReactI18nextMock } = await import('@/test/i18n-mock')

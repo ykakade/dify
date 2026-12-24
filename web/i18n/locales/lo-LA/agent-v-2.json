@@ -1,4 +1,6 @@
 {
+  "agentDetail.access.conversationVersion.description": "ການສົນທະນາທີ່ມີຢູ່ຈະປ່ຽນໄປໃຊ້ເວີຊັນທີ່ເຜີຍແຜ່ຫຼ້າສຸດໃນຂໍ້ຄວາມຖັດໄປ. ເມື່ອປິດ, ແຕ່ລະການສົນທະນາຈະໃຊ້ເວີຊັນທີ່ມັນເລີ່ມຕົ້ນ.",
+  "agentDetail.access.conversationVersion.title": "ໃຊ້ເວີຊັນຫຼ້າສຸດ",
   "agentDetail.access.copyAccessUrl": "ສຳເນົາ URL ການເຂົ້າເຖິງ",
   "agentDetail.access.copyFailed": "ສຳເນົາການອ້າງອີງບໍ່ສຳເລັດ.",
   "agentDetail.access.copyServiceEndpoint": "ສຳເນົາຈຸດເຊື່ອມຕໍ່ API ຂອງບໍລິການ",

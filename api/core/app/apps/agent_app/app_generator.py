@@ -31,6 +31,7 @@ from core.app.app_config.easy_ui_based_app.model_config.converter import ModelCo
 from core.app.app_config.features.file_upload.manager import FileUploadConfigManager
 from core.app.apps.agent_app.app_config_manager import AgentAppConfigManager
 from core.app.apps.agent_app.app_runner import AgentAppRunner
+from core.app.apps.agent_app.conversation_upgrade import find_upgrade_blocker, reset_version_scoped_state
 from core.app.apps.agent_app.errors import (
     AgentAppGeneratorError,
     AgentAppNotPublishedError,
@@ -111,7 +112,8 @@ class AgentAppGenerator(MessageBasedAppGenerator):
             )
 
         # New conversations use the current Agent generation. Existing
-        # conversations use the immutable generation named by their Binding.
+        # conversations use the immutable generation named by their Binding,
+        # unless the Agent opted in to following newly published versions.
         agent, agent_config_id, agent_config_version_kind, agent_soul = self._resolve_agent(
             app_model,
             invoke_from=invoke_from,
@@ -195,6 +197,15 @@ class AgentAppGenerator(MessageBasedAppGenerator):
             agent_llm_gateway_enabled=True,
         )
 
+        if conversation is not None and agent_config_version_kind == "snapshot" and agent.follow_latest_version:
+            self._claim_conversation_version(
+                session=session,
+                app_model=app_model,
+                agent=agent,
+                conversation=conversation,
+                config_version_id=agent_config_id,
+            )
+        # Commits the claimed version together with the message that runs on it.
         conversation, message = self._init_generate_records(
             application_generate_entity,
             conversation,
@@ -507,10 +518,10 @@ class AgentAppGenerator(MessageBasedAppGenerator):
             agent_id=agent.id,
             conversation=conversation,
         )
+        # Read the active version once, so one turn cannot mix two publications.
+        active_snapshot_id = agent.active_config_snapshot_id
         snapshot_id = (
-            conversation_binding.agent_config_version_id
-            if conversation_binding is not None
-            else agent.active_config_snapshot_id
+            conversation_binding.agent_config_version_id if conversation_binding is not None else active_snapshot_id
         )
         _, snapshot, agent_soul = self._resolve_agent_by_id(
             tenant_id=app_model.tenant_id,
@@ -525,7 +536,92 @@ class AgentAppGenerator(MessageBasedAppGenerator):
                 agent_config_version_id=snapshot.id,
                 agent_config_version_kind=AgentConfigVersionKind.SNAPSHOT,
             )
+            if conversation is not None and agent.follow_latest_version and active_snapshot_id != snapshot.id:
+                _, latest_snapshot, latest_soul = self._resolve_agent_by_id(
+                    tenant_id=app_model.tenant_id,
+                    agent_id=agent.id,
+                    snapshot_id=active_snapshot_id,
+                    session=session,
+                )
+                blocker = find_upgrade_blocker(
+                    session=session,
+                    binding=conversation_binding,
+                    conversation_id=conversation.id,
+                    target_home_snapshot_id=latest_snapshot.home_snapshot_id,
+                )
+                if blocker is None:
+                    return agent, latest_snapshot.id, "snapshot", latest_soul
+                logger.info(
+                    "Agent App conversation stays on its version: conversation_id=%s agent_id=%s "
+                    "version_id=%s latest_version_id=%s reason=%s",
+                    conversation.id,
+                    agent.id,
+                    snapshot.id,
+                    latest_snapshot.id,
+                    blocker.value,
+                )
         return agent, snapshot.id, "snapshot", agent_soul
+
+    @classmethod
+    def _claim_conversation_version(
+        cls,
+        *,
+        session: Session,
+        app_model: App,
+        agent: Agent,
+        conversation: Conversation,
+        config_version_id: str,
+    ) -> None:
+        """Make the conversation's Binding name the version this turn resolved.
+
+        ``config_version_id`` comes from ``_resolve_agent`` in the same request.
+        Lock the Binding and repeat the checks, because another turn may have
+        started or moved it since then. Stage the move without committing. Raise
+        without changing the Binding when the resolved version is no longer usable.
+        """
+        binding = cls._resolve_conversation_binding(
+            session=session,
+            tenant_id=app_model.tenant_id,
+            app_id=app_model.id,
+            agent_id=agent.id,
+            conversation=conversation,
+            for_update=True,
+        )
+        if binding is None or binding.agent_config_version_id == config_version_id:
+            return
+        target = session.scalar(
+            select(AgentConfigSnapshot).where(
+                AgentConfigSnapshot.tenant_id == app_model.tenant_id,
+                AgentConfigSnapshot.agent_id == agent.id,
+                AgentConfigSnapshot.id == config_version_id,
+            )
+        )
+        if (
+            target is None
+            or target.id != agent.active_config_snapshot_id
+            or find_upgrade_blocker(
+                session=session,
+                binding=binding,
+                conversation_id=conversation.id,
+                target_home_snapshot_id=target.home_snapshot_id,
+            )
+            is not None
+        ):
+            raise AgentAppGeneratorError("Another turn of this conversation is in progress. Please try again.")
+        previous_version_id = binding.agent_config_version_id
+        AgentWorkspaceRepository.move_binding_to_version(
+            binding,
+            agent_config_version_id=target.id,
+            session_snapshot=reset_version_scoped_state(binding.session_snapshot) if binding.session_snapshot else None,
+        )
+        logger.info(
+            "Agent App conversation moves to the latest version: conversation_id=%s agent_id=%s "
+            "previous_version_id=%s version_id=%s",
+            conversation.id,
+            agent.id,
+            previous_version_id,
+            target.id,
+        )
 
     @staticmethod
     def _resolve_conversation_binding(
@@ -535,8 +631,12 @@ class AgentAppGenerator(MessageBasedAppGenerator):
         app_id: str,
         agent_id: str,
         conversation: Conversation | None,
+        for_update: bool = False,
     ) -> AgentWorkspaceBinding | None:
-        """Resolve the exact participant generation owned by an existing conversation."""
+        """Resolve the exact participant generation owned by an existing conversation.
+
+        Set ``for_update`` to lock and reload the Binding before changing it.
+        """
 
         if conversation is None or conversation.agent_workspace_binding_id is None:
             return None
@@ -549,6 +649,7 @@ class AgentAppGenerator(MessageBasedAppGenerator):
                 owner_type=AgentWorkspaceOwnerType.CONVERSATION,
                 owner_id=conversation.id,
             ),
+            for_update=for_update,
         )
         if binding is None or binding.agent_id != agent_id:
             raise AgentAppGeneratorError("Conversation participant Binding is unavailable")

@@ -1,4 +1,6 @@
 {
+  "agentDetail.access.conversationVersion.description": "既存の会話は、次のメッセージから最新の公開バージョンに切り替わります。オフの場合、各会話は開始時のバージョンを使い続けます。",
+  "agentDetail.access.conversationVersion.title": "最新バージョンに追従",
   "agentDetail.access.copyAccessUrl": "アクセス URL をコピー",
   "agentDetail.access.copyFailed": "参照のコピーに失敗しました。",
   "agentDetail.access.copyServiceEndpoint": "サービス API エンドポイントをコピー",

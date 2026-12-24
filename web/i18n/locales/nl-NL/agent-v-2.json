@@ -1,4 +1,6 @@
 {
+  "agentDetail.access.conversationVersion.description": "Bestaande gesprekken gaan bij het volgende bericht over op de laatst gepubliceerde versie. Als dit uit staat, behoudt elk gesprek de versie waarmee het begon.",
+  "agentDetail.access.conversationVersion.title": "Nieuwste versie volgen",
   "agentDetail.access.copyAccessUrl": "Toegangs-URL kopiëren",
   "agentDetail.access.copyFailed": "Kopiëren van referentie mislukt.",
   "agentDetail.access.copyServiceEndpoint": "Service-API-endpoint kopiëren",

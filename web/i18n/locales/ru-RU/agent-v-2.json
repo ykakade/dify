@@ -1,4 +1,6 @@
 {
+  "agentDetail.access.conversationVersion.description": "Существующие диалоги переходят на последнюю опубликованную версию при следующем сообщении. Если параметр выключен, каждый диалог остаётся на той версии, с которой начался.",
+  "agentDetail.access.conversationVersion.title": "Использовать последнюю версию",
   "agentDetail.access.copyAccessUrl": "Скопировать URL доступа",
   "agentDetail.access.copyFailed": "Не удалось скопировать ссылку.",
   "agentDetail.access.copyServiceEndpoint": "Скопировать конечную точку API сервиса",

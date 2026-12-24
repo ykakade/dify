@@ -59,6 +59,7 @@ from controllers.console.agent.composer import (
     WorkflowAgentComposerSaveToRosterApi,
     WorkflowAgentComposerValidateApi,
 )
+from controllers.console.agent.conversation_version import AgentConversationVersionApi
 from controllers.console.agent.log_export import (
     AgentLogExportApi,
     AgentLogExportCancelApi,
@@ -302,6 +303,7 @@ def _agent_console_app() -> Flask:
     api.add_resource(AppWebAppAccessSubjectsApi, "/apps/<uuid:app_id>/webapp-access/subjects")
     api.add_resource(AgentApiAccessApi, "/agent/<uuid:agent_id>/api-access")
     api.add_resource(AgentApiStatusApi, "/agent/<uuid:agent_id>/api-enable")
+    api.add_resource(AgentConversationVersionApi, "/agent/<uuid:agent_id>/conversation-version")
     api.add_resource(AgentAppListApi, "/agent")
     api.add_resource(AgentInviteOptionsApi, "/agent/invite-options")
     api.add_resource(AgentLogsApi, "/agent/<uuid:agent_id>/logs")
@@ -463,6 +465,46 @@ def test_unpublished_cannot_enable_and_foreign_agents_are_not_found(harness: Har
     foreign_id, _ = harness.create_agent(published=True, tenant_id=str(uuid4()))
     assert harness.get(foreign_id).status_code == HTTPStatus.NOT_FOUND
     assert harness.set(foreign_id, True).status_code == HTTPStatus.NOT_FOUND
+
+
+# spec: agent-v2-access/change-the-conversation-version-setting
+def test_conversation_version_setting_is_opt_in_and_scoped_to_the_workspace(harness: Harness) -> None:
+    agent_id, _ = harness.create_agent(published=True)
+    other_id, _ = harness.create_agent(published=True, name="Other Agent")
+    foreign_id, _ = harness.create_agent(published=True, tenant_id=str(uuid4()))
+
+    def path(target_id: str) -> str:
+        return f"/console/api/agent/{target_id}/conversation-version"
+
+    assert harness.client.get(path(agent_id), headers=harness.headers).get_json() == {"follow_latest": False}
+    response = harness.client.put(path(agent_id), headers=harness.headers, json={"follow_latest": True})
+    assert response.status_code == HTTPStatus.OK
+    assert response.get_json() == {"follow_latest": True}
+    assert harness.client.get(path(agent_id), headers=harness.headers).get_json() == {"follow_latest": True}
+    assert harness.client.get(path(other_id), headers=harness.headers).get_json() == {"follow_latest": False}
+
+    assert harness.client.get(path(foreign_id), headers=harness.headers).status_code == HTTPStatus.NOT_FOUND
+    response = harness.client.put(path(foreign_id), headers=harness.headers, json={"follow_latest": True})
+    assert response.status_code == HTTPStatus.NOT_FOUND
+    with harness.sessions() as session:
+        foreign = session.get(Agent, foreign_id)
+        assert foreign is not None
+        assert foreign.follow_latest_version is False
+
+
+def test_editor_can_read_but_not_change_the_conversation_version_setting(harness: Harness) -> None:
+    agent_id, _ = harness.create_agent(published=True)
+    with harness.sessions.begin() as session:
+        membership = session.scalar(select(TenantAccountJoin).where(TenantAccountJoin.account_id == harness.account_id))
+        assert membership is not None
+        membership.role = TenantAccountRole.EDITOR
+    path = f"/console/api/agent/{agent_id}/conversation-version"
+
+    assert harness.client.get(path, headers=harness.headers).get_json() == {"follow_latest": False}
+    response = harness.client.put(path, headers=harness.headers, json={"follow_latest": True})
+
+    assert response.status_code == HTTPStatus.FORBIDDEN
+    assert harness.client.get(path, headers=harness.headers).get_json() == {"follow_latest": False}
 
 
 @pytest.mark.parametrize("surface", ["api", "site"])

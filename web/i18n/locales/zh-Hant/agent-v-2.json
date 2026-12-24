@@ -1,4 +1,6 @@
 {
+  "agentDetail.access.conversationVersion.description": "現有對話會在下一則訊息時切換到最新發布的版本。關閉時，每個對話保持其開始時的版本。",
+  "agentDetail.access.conversationVersion.title": "跟隨最新版本",
   "agentDetail.access.copyAccessUrl": "複製存取 URL",
   "agentDetail.access.copyFailed": "引用複製失敗。",
   "agentDetail.access.copyServiceEndpoint": "複製服務 API 端點",

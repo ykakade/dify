@@ -1,4 +1,6 @@
 {
+  "agentDetail.access.conversationVersion.description": "Istniejące rozmowy przechodzą na najnowszą opublikowaną wersję przy następnej wiadomości. Gdy opcja jest wyłączona, każda rozmowa zachowuje wersję, z którą się rozpoczęła.",
+  "agentDetail.access.conversationVersion.title": "Używaj najnowszej wersji",
   "agentDetail.access.copyAccessUrl": "Skopiuj URL dostępu",
   "agentDetail.access.copyFailed": "Nie udało się skopiować odnośnika.",
   "agentDetail.access.copyServiceEndpoint": "Skopiuj punkt końcowy API usługi",

@@ -1,4 +1,6 @@
 {
+  "agentDetail.access.conversationVersion.description": "Mevcut konuşmalar bir sonraki mesajda en son yayınlanan sürüme geçer. Kapalıyken her konuşma başladığı sürümde kalır.",
+  "agentDetail.access.conversationVersion.title": "En son sürümü izle",
   "agentDetail.access.copyAccessUrl": "Erişim URL'sini kopyala",
   "agentDetail.access.copyFailed": "Referans kopyalanamadı.",
   "agentDetail.access.copyServiceEndpoint": "Servis API uç noktasını kopyala",

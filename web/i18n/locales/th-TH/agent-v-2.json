@@ -1,4 +1,6 @@
 {
+  "agentDetail.access.conversationVersion.description": "การสนทนาที่มีอยู่จะเปลี่ยนไปใช้เวอร์ชันล่าสุดที่เผยแพร่เมื่อมีข้อความถัดไป เมื่อปิด แต่ละการสนทนาจะใช้เวอร์ชันที่เริ่มต้นไว้",
+  "agentDetail.access.conversationVersion.title": "ใช้เวอร์ชันล่าสุด",
   "agentDetail.access.copyAccessUrl": "คัดลอก URL การเข้าถึง",
   "agentDetail.access.copyFailed": "คัดลอกการอ้างอิงไม่สำเร็จ",
   "agentDetail.access.copyServiceEndpoint": "คัดลอกปลายทาง API ของบริการ",

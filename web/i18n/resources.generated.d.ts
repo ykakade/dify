@@ -556,6 +556,8 @@ export default interface Resources {
     'roster.usageStatus.draft': 'Draft'
   }
   agentV2: {
+    'agentDetail.access.conversationVersion.description': 'Existing conversations move to the latest published version on their next message. When off, each conversation keeps the version it started with.'
+    'agentDetail.access.conversationVersion.title': 'Follow the latest version'
     'agentDetail.access.copyAccessUrl': 'Copy access URL'
     'agentDetail.access.copyFailed': 'Failed to copy reference.'
     'agentDetail.access.copyServiceEndpoint': 'Copy service API endpoint'

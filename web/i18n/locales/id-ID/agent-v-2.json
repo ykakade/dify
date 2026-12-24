@@ -1,4 +1,6 @@
 {
+  "agentDetail.access.conversationVersion.description": "Percakapan yang ada beralih ke versi terbaru yang dipublikasikan pada pesan berikutnya. Jika dinonaktifkan, setiap percakapan tetap memakai versi awalnya.",
+  "agentDetail.access.conversationVersion.title": "Ikuti versi terbaru",
   "agentDetail.access.copyAccessUrl": "Salin URL akses",
   "agentDetail.access.copyFailed": "Gagal menyalin referensi.",
   "agentDetail.access.copyServiceEndpoint": "Salin endpoint API layanan",

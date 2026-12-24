@@ -285,6 +285,20 @@ class AgentWorkspaceRepository:
         )
         binding.session_snapshot = session_snapshot
 
+    @staticmethod
+    def move_binding_to_version(
+        binding: AgentWorkspaceBinding, *, agent_config_version_id: str, session_snapshot: str | None
+    ) -> None:
+        """Stage a published config version change on a binding that keeps its Workspace and Home.
+
+        The caller holds the row lock from ``get_active_binding(for_update=True)``,
+        has checked that the target version uses the binding's base Home, and
+        supplies a session derived from the locked row that adds no file reference.
+        The caller's transaction controls commit and rollback.
+        """
+        binding.agent_config_version_id = agent_config_version_id
+        binding.session_snapshot = session_snapshot
+
     def retire_binding(self, *, tenant_id: str, binding_id: str) -> str | None:
         """Retire the active tenant binding and its workspace if no active siblings remain."""
         binding = self._session.scalar(

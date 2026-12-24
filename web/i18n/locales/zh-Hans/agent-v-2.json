@@ -1,4 +1,6 @@
 {
+  "agentDetail.access.conversationVersion.description": "现有对话会在下一条消息时切换到最新发布的版本。关闭时，每个对话保持其开始时的版本。",
+  "agentDetail.access.conversationVersion.title": "跟随最新版本",
   "agentDetail.access.copyAccessUrl": "复制访问 URL",
   "agentDetail.access.copyFailed": "引用复制失败。",
   "agentDetail.access.copyServiceEndpoint": "复制服务 API 端点",

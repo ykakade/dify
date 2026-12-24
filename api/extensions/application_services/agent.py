@@ -42,6 +42,7 @@ from services.agent.agent_app_service import (
     AgentAppDeletionService,
     AgentAppDetailService,
     AgentAppFeatureConfigService,
+    AgentConversationVersionService,
 )
 from services.agent.app_composer import AgentAppComposer
 from services.agent.build_config_gateway import AgentBuildConfigGateway
@@ -105,6 +106,7 @@ from tasks.collect_agent_resources_task import enqueue_agent_resource_collection
 class AgentAppServices:
     access: AgentAppAccessService
     api_access: AgentApiAccessService
+    conversation_version: AgentConversationVersionService
     lifecycle: AgentAppDeletionService
     detail: AgentAppDetailService
     collection: AgentAppCollectionService
@@ -255,6 +257,7 @@ def build_agent_app_services(
     return AgentAppServices(
         access=AgentAppAccessService(store=apps),
         api_access=AgentApiAccessService(store=apps, notify_updated=notify_agent_app_updated),
+        conversation_version=AgentConversationVersionService(store=apps),
         lifecycle=deletion_service,
         detail=detail,
         collection=AgentAppCollectionService(

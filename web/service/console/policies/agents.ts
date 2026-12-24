@@ -375,6 +375,20 @@ export function agentPolicies(consoleQuery: ConsoleQuery): ConsolePolicies['agen
           },
         },
       },
+      conversationVersion: {
+        put: {
+          mutationOptions: {
+            onSuccess: async (policy, { params }, _result, { client }) => {
+              const queryKey = consoleQuery.agent.byAgentId.conversationVersion.get.queryKey({
+                input: { params: { agent_id: params.agent_id } },
+              })
+              if (client.isFetching({ queryKey, exact: true }))
+                await client.cancelQueries({ queryKey, exact: true })
+              client.setQueryData(queryKey, policy)
+            },
+          },
+        },
+      },
       apiEnable: {
         post: {
           mutationOptions: {

@@ -1,4 +1,6 @@
 {
+  "agentDetail.access.conversationVersion.description": "گفتگوهای موجود با پیام بعدی به آخرین نسخهٔ منتشرشده منتقل می‌شوند. وقتی خاموش باشد، هر گفتگو نسخه‌ای را که با آن شروع شده حفظ می‌کند.",
+  "agentDetail.access.conversationVersion.title": "دنبال کردن آخرین نسخه",
   "agentDetail.access.copyAccessUrl": "کپی URL دسترسی",
   "agentDetail.access.copyFailed": "کپی مرجع ناموفق بود.",
   "agentDetail.access.copyServiceEndpoint": "کپی نقطه پایانی API سرویس",

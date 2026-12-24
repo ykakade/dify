@@ -1,4 +1,6 @@
 {
+  "agentDetail.access.conversationVersion.description": "Le conversazioni esistenti passano all’ultima versione pubblicata al messaggio successivo. Se disattivato, ogni conversazione mantiene la versione con cui è iniziata.",
+  "agentDetail.access.conversationVersion.title": "Segui l’ultima versione",
   "agentDetail.access.copyAccessUrl": "Copia URL di accesso",
   "agentDetail.access.copyFailed": "Impossibile copiare il riferimento.",
   "agentDetail.access.copyServiceEndpoint": "Copia endpoint dell’API di servizio",

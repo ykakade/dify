@@ -1,4 +1,6 @@
 {
+  "agentDetail.access.conversationVersion.description": "Conversațiile existente trec la cea mai recentă versiune publicată la următorul mesaj. Când opțiunea este dezactivată, fiecare conversație păstrează versiunea cu care a început.",
+  "agentDetail.access.conversationVersion.title": "Urmează cea mai recentă versiune",
   "agentDetail.access.copyAccessUrl": "Copiază URL-ul de acces",
   "agentDetail.access.copyFailed": "Copierea referinței a eșuat.",
   "agentDetail.access.copyServiceEndpoint": "Copiază endpoint-ul API-ului de serviciu",

@@ -1,4 +1,6 @@
 {
+  "agentDetail.access.conversationVersion.description": "Obstoječi pogovori ob naslednjem sporočilu preidejo na najnovejšo objavljeno različico. Ko je možnost izklopljena, vsak pogovor ohrani različico, s katero se je začel.",
+  "agentDetail.access.conversationVersion.title": "Sledi najnovejši različici",
   "agentDetail.access.copyAccessUrl": "Kopiraj URL dostopa",
   "agentDetail.access.copyFailed": "Sklica ni bilo mogoče kopirati.",
   "agentDetail.access.copyServiceEndpoint": "Kopiraj končno točko storitvenega API",

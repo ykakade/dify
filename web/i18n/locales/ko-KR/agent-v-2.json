@@ -1,4 +1,6 @@
 {
+  "agentDetail.access.conversationVersion.description": "기존 대화는 다음 메시지부터 최신 게시 버전으로 전환됩니다. 끄면 각 대화는 시작할 때의 버전을 유지합니다.",
+  "agentDetail.access.conversationVersion.title": "최신 버전 따르기",
   "agentDetail.access.copyAccessUrl": "액세스 URL 복사",
   "agentDetail.access.copyFailed": "참조 복사에 실패했습니다.",
   "agentDetail.access.copyServiceEndpoint": "서비스 API 엔드포인트 복사",

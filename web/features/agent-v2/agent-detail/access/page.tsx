@@ -13,6 +13,7 @@ import { useAgentACLCapabilities } from '@/features/agent-v2/permissions'
 import { AccessControlEntry } from '@/features/network-access/app-binding'
 import { consoleQuery } from '@/service/console'
 import { AgentDetailSectionSurface } from '../section-surface'
+import { ConversationVersionSetting } from './components/conversation-version-setting'
 import { ServiceApiAccessCard } from './components/service-api-access-card'
 import { WebAppAccessCard } from './components/web-app-access-card'
 import { WorkflowReferencesTable } from './components/workflow-references-table'
@@ -80,6 +81,8 @@ export function AgentAccessPage({ agentId }: AgentAccessPageProps) {
                 />
                 <ServiceApiAccessCard agentId={agentId} />
               </div>
+
+              <ConversationVersionSetting agentId={agentId} />
 
               <section aria-labelledby="agent-workflow-access-title">
                 <div className="mb-3">

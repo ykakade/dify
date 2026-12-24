@@ -1,4 +1,6 @@
 {
+  "agentDetail.access.conversationVersion.description": "Наявні розмови переходять на останню опубліковану версію з наступним повідомленням. Якщо вимкнено, кожна розмова залишається на версії, з якої почалася.",
+  "agentDetail.access.conversationVersion.title": "Використовувати останню версію",
   "agentDetail.access.copyAccessUrl": "Скопіювати URL доступу",
   "agentDetail.access.copyFailed": "Не вдалося скопіювати посилання.",
   "agentDetail.access.copyServiceEndpoint": "Скопіювати кінцеву точку API сервісу",

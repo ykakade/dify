@@ -121,6 +121,7 @@ from services.agent.agent_app_contracts import (
     AgentAppListPage,
     AgentAppNameConflictError,
     AgentAppNotFoundError,
+    AgentConversationVersionPolicy,
     AgentReferencingWorkflow,
 )
 from services.agent.agent_config_contracts import (
@@ -1455,6 +1456,23 @@ class AgentAppRepository:
             return AgentApiAccessChange(
                 access=replace(access, enabled=bool(enabled and access.access_ready)), changed=changed
             )
+
+    def get_conversation_version_policy(self, *, tenant_id: str, agent_id: str) -> AgentConversationVersionPolicy:
+        """Return the detached version policy of an active Agent App in the tenant."""
+        with self._session_factory() as session:
+            agent, _ = self._require_roster_agent_app(session, tenant_id=tenant_id, agent_id=agent_id)
+            return AgentConversationVersionPolicy(follow_latest=agent.follow_latest_version)
+
+    def set_conversation_version_policy(
+        self, *, tenant_id: str, agent_id: str, account_id: str, follow_latest: bool
+    ) -> AgentConversationVersionPolicy:
+        """Commit the version policy in one transaction; an unchanged value writes nothing."""
+        with self._session_factory.begin() as session:
+            agent, _ = self._require_roster_agent_app(session, tenant_id=tenant_id, agent_id=agent_id)
+            if agent.follow_latest_version != follow_latest:
+                agent.follow_latest_version = follow_latest
+                agent.updated_by = account_id
+            return AgentConversationVersionPolicy(follow_latest=follow_latest)
 
     def resolve_roster_app_id(self, *, tenant_id: str, agent_id: str) -> str:
         """Resolve a roster Agent's configuration owner without materializing inline Apps."""

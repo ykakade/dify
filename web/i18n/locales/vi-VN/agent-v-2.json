@@ -1,4 +1,6 @@
 {
+  "agentDetail.access.conversationVersion.description": "Các cuộc trò chuyện hiện có chuyển sang phiên bản phát hành mới nhất ở tin nhắn tiếp theo. Khi tắt, mỗi cuộc trò chuyện giữ phiên bản lúc bắt đầu.",
+  "agentDetail.access.conversationVersion.title": "Dùng phiên bản mới nhất",
   "agentDetail.access.copyAccessUrl": "Sao chép URL truy cập",
   "agentDetail.access.copyFailed": "Sao chép tham chiếu thất bại.",
   "agentDetail.access.copyServiceEndpoint": "Sao chép điểm cuối API dịch vụ",

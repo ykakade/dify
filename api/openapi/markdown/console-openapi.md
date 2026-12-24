@@ -1297,6 +1297,47 @@ Stop a running Agent App chat message generation
 | 404 | Not Found | **application/json**: [AgentNotFoundError](#agentnotfounderror)<br>[ErrorResponse](#errorresponse)<br> |
 | default | Error | **application/json**: [ErrorResponse](#errorresponse)<br> |
 
+### [GET] /agent/{agent_id}/conversation-version
+**Return the version policy of an Agent visible to the admitted account**
+
+#### Parameters
+
+| Name | Located in | Description | Required | Schema |
+| ---- | ---------- | ----------- | -------- | ------ |
+| agent_id | path |  | Yes | string (uuid) |
+
+#### Responses
+
+| Code | Description | Schema |
+| ---- | ----------- | ------ |
+| 200 | Agent conversation version policy | **application/json**: [AgentConversationVersionResponse](#agentconversationversionresponse)<br> |
+| 404 | Not Found | **application/json**: [AgentNotFoundError](#agentnotfounderror)<br>[ErrorResponse](#errorresponse)<br> |
+| default | Error | **application/json**: [ErrorResponse](#errorresponse)<br> |
+
+### [PUT] /agent/{agent_id}/conversation-version
+**Change the version policy and return the committed state**
+
+#### Parameters
+
+| Name | Located in | Description | Required | Schema |
+| ---- | ---------- | ----------- | -------- | ------ |
+| agent_id | path |  | Yes | string (uuid) |
+
+#### Request Body
+
+| Required | Schema |
+| -------- | ------ |
+|  Yes | **application/json**: [AgentConversationVersionPayload](#agentconversationversionpayload)<br> |
+
+#### Responses
+
+| Code | Description | Schema |
+| ---- | ----------- | ------ |
+| 200 | Agent conversation version policy updated | **application/json**: [AgentConversationVersionResponse](#agentconversationversionresponse)<br> |
+| 403 | Insufficient permissions | **application/json**: [ErrorResponse](#errorresponse)<br> |
+| 404 | Not Found | **application/json**: [AgentNotFoundError](#agentnotfounderror)<br>[ErrorResponse](#errorresponse)<br> |
+| default | Error | **application/json**: [ErrorResponse](#errorresponse)<br> |
+
 ### [POST] /agent/{agent_id}/copy
 **Copy an admitted roster Agent App and render its committed private detail**
 
@@ -23410,6 +23451,18 @@ Stable Agent Soul reference to one normalized skill archive.
 | id | string |  | Yes |
 | kind | string, <br>**Available values:** "build_draft", "draft", "snapshot" | *Enum:* `"build_draft"`, `"draft"`, `"snapshot"` | Yes |
 | writable | boolean |  | Yes |
+
+#### AgentConversationVersionPayload
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| follow_latest | boolean | Move existing conversations to the latest published version on their next safe turn | Yes |
+
+#### AgentConversationVersionResponse
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| follow_latest | boolean |  | Yes |
 
 #### AgentDailyConversationStatisticResponse
 

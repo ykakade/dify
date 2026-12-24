@@ -461,6 +461,20 @@ export const zAgentConfigSkillFilePreviewResponse = z.object({
 })
 
 /**
+ * AgentConversationVersionResponse
+ */
+export const zAgentConversationVersionResponse = z.object({
+  follow_latest: z.boolean(),
+})
+
+/**
+ * AgentConversationVersionPayload
+ */
+export const zAgentConversationVersionPayload = z.object({
+  follow_latest: z.boolean(),
+})
+
+/**
  * AgentDebugConversationRefreshResponse
  */
 export const zAgentDebugConversationRefreshResponse = z.object({
@@ -4855,6 +4869,26 @@ export const zGetAgentByAgentIdConfigSkillsByNameInspectQuery = z.object({
  * Config skill inspect view
  */
 export const zGetAgentByAgentIdConfigSkillsByNameInspectResponse = zAgentConfigSkillInspectResponse
+
+export const zGetAgentByAgentIdConversationVersionPath = z.object({
+  agent_id: z.uuid(),
+})
+
+/**
+ * Agent conversation version policy
+ */
+export const zGetAgentByAgentIdConversationVersionResponse = zAgentConversationVersionResponse
+
+export const zPutAgentByAgentIdConversationVersionBody = zAgentConversationVersionPayload
+
+export const zPutAgentByAgentIdConversationVersionPath = z.object({
+  agent_id: z.uuid(),
+})
+
+/**
+ * Agent conversation version policy updated
+ */
+export const zPutAgentByAgentIdConversationVersionResponse = zAgentConversationVersionResponse
 
 export const zPostAgentByAgentIdCopyBody = zAgentAppCopyPayload
 

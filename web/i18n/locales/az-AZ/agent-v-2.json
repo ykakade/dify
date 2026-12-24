@@ -1,4 +1,6 @@
 {
+  "agentDetail.access.conversationVersion.description": "Mövcud söhbətlər növbəti mesajda ən son dərc edilmiş versiyaya keçir. Söndürüldükdə hər söhbət başladığı versiyada qalır.",
+  "agentDetail.access.conversationVersion.title": "Ən son versiyanı izlə",
   "agentDetail.access.copyAccessUrl": "Giriş URL-ini kopyala",
   "agentDetail.access.copyFailed": "İstinadı kopyalamaq mümkün olmadı.",
   "agentDetail.access.copyServiceEndpoint": "Xidmətin API son nöqtəsini kopyala",

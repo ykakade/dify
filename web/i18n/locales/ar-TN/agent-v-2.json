@@ -1,4 +1,6 @@
 {
+  "agentDetail.access.conversationVersion.description": "تنتقل المحادثات الحالية إلى أحدث إصدار منشور عند رسالتها التالية. عند إيقاف هذا الخيار، تبقى كل محادثة على الإصدار الذي بدأت به.",
+  "agentDetail.access.conversationVersion.title": "اتباع أحدث إصدار",
   "agentDetail.access.copyAccessUrl": "نسخ رابط الوصول",
   "agentDetail.access.copyFailed": "فشل نسخ المرجع.",
   "agentDetail.access.copyServiceEndpoint": "نسخ نقطة نهاية API الخدمة",

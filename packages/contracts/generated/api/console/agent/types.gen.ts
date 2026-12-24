@@ -425,6 +425,14 @@ export type AgentConfigSkillInspectResponse = {
   warnings?: Array<string>
 }
 
+export type AgentConversationVersionResponse = {
+  follow_latest: boolean
+}
+
+export type AgentConversationVersionPayload = {
+  follow_latest: boolean
+}
+
 export type AgentAppCopyPayload = {
   description?: string | null
   icon?: string | null
@@ -4013,6 +4021,55 @@ export type GetAgentByAgentIdConfigSkillsByNameInspectResponses = {
 
 export type GetAgentByAgentIdConfigSkillsByNameInspectResponse =
   GetAgentByAgentIdConfigSkillsByNameInspectResponses[keyof GetAgentByAgentIdConfigSkillsByNameInspectResponses]
+
+export type GetAgentByAgentIdConversationVersionData = {
+  body?: never
+  path: {
+    agent_id: string
+  }
+  query?: never
+  url: '/agent/{agent_id}/conversation-version'
+}
+
+export type GetAgentByAgentIdConversationVersionErrors = {
+  404: AgentNotFoundError | ErrorResponse
+  default: ErrorResponse
+}
+
+export type GetAgentByAgentIdConversationVersionError =
+  GetAgentByAgentIdConversationVersionErrors[keyof GetAgentByAgentIdConversationVersionErrors]
+
+export type GetAgentByAgentIdConversationVersionResponses = {
+  200: AgentConversationVersionResponse
+}
+
+export type GetAgentByAgentIdConversationVersionResponse =
+  GetAgentByAgentIdConversationVersionResponses[keyof GetAgentByAgentIdConversationVersionResponses]
+
+export type PutAgentByAgentIdConversationVersionData = {
+  body: AgentConversationVersionPayload
+  path: {
+    agent_id: string
+  }
+  query?: never
+  url: '/agent/{agent_id}/conversation-version'
+}
+
+export type PutAgentByAgentIdConversationVersionErrors = {
+  403: ErrorResponse
+  404: AgentNotFoundError | ErrorResponse
+  default: ErrorResponse
+}
+
+export type PutAgentByAgentIdConversationVersionError =
+  PutAgentByAgentIdConversationVersionErrors[keyof PutAgentByAgentIdConversationVersionErrors]
+
+export type PutAgentByAgentIdConversationVersionResponses = {
+  200: AgentConversationVersionResponse
+}
+
+export type PutAgentByAgentIdConversationVersionResponse =
+  PutAgentByAgentIdConversationVersionResponses[keyof PutAgentByAgentIdConversationVersionResponses]
 
 export type PostAgentByAgentIdCopyData = {
   body: AgentAppCopyPayload

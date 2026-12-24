@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from clients.agent_backend.factory import allocate_execution_binding
 from core.agent.workspace import AgentWorkspaceNotFoundError, WorkspaceOwnerScope
+from core.app.apps.agent_app.conversation_upgrade import reset_version_scoped_state
 from core.db.session_factory import session_factory
 from models.agent import (
     AgentConfigDraft,
@@ -141,14 +142,28 @@ class AgentAppWorkspaceStore:
         binding_id: str,
         snapshot: SessionSnapshot | None,
     ) -> None:
-        """Persist a supplied snapshot on the active tenant binding in its own transaction."""
+        """Persist a supplied snapshot on the active tenant binding in its own transaction.
+
+        The client can start the next turn as soon as it sees the answer, before
+        this save. If that turn already moved the binding to a newer version, keep
+        the history but not the setup state of the version that produced it.
+        """
         if snapshot is None:
             return
         with AgentWorkspaceRepository.begin(session_factory.get_session_maker()) as workspaces:
+            session_snapshot = snapshot.model_dump_json()
+            binding = workspaces.get_active_binding(
+                tenant_id=scope.tenant_id,
+                binding_id=binding_id,
+                expected_owner_scope=scope.workspace_owner,
+                for_update=True,
+            )
+            if binding is not None and binding.agent_config_version_id != scope.agent_config_snapshot_id:
+                session_snapshot = reset_version_scoped_state(session_snapshot)
             workspaces.save_binding_session_snapshot(
                 tenant_id=scope.tenant_id,
                 binding_id=binding_id,
-                session_snapshot=snapshot.model_dump_json(),
+                session_snapshot=session_snapshot,
             )
 
     @staticmethod

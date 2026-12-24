@@ -1,4 +1,6 @@
 {
+  "agentDetail.access.conversationVersion.description": "Bestehende Unterhaltungen wechseln mit der nächsten Nachricht zur zuletzt veröffentlichten Version. Wenn deaktiviert, behält jede Unterhaltung die Version, mit der sie begonnen hat.",
+  "agentDetail.access.conversationVersion.title": "Neuester Version folgen",
   "agentDetail.access.copyAccessUrl": "Zugriffs-URL kopieren",
   "agentDetail.access.copyFailed": "Referenz konnte nicht kopiert werden.",
   "agentDetail.access.copyServiceEndpoint": "Service-API-Endpunkt kopieren",

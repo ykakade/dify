@@ -240,6 +240,16 @@ class Agent(AgentDefaultFieldsDCMixin, TypeBase, kw_only=True):
             "User-scoped debug drafts do not affect this flag."
         ),
     )
+    follow_latest_version: Mapped[bool] = mapped_column(
+        sa.Boolean,
+        nullable=False,
+        default=False,
+        server_default=sa.false(),
+        comment=(
+            "Whether existing published conversations move to the active config snapshot on their next safe turn. "
+            "When false, each conversation keeps the snapshot it started with."
+        ),
+    )
     status: Mapped[AgentStatus] = mapped_column(
         EnumText(AgentStatus, length=32), nullable=False, default=AgentStatus.ACTIVE
     )

@@ -164,6 +164,7 @@ def _register_controllers() -> tuple[ModuleType, ...]:
     from .agent import api_access as agent_api_access
     from .agent import audio as agent_audio
     from .agent import composer as agent_composer
+    from .agent import conversation_version as agent_conversation_version
     from .agent import difyctl_pat as agent_difyctl_pat
     from .agent import external as external_agents
     from .agent import external_observability, external_tests, external_workflow_bindings
@@ -307,6 +308,7 @@ def _register_controllers() -> tuple[ModuleType, ...]:
         agent_api_access,
         agent_audio,
         agent_composer,
+        agent_conversation_version,
         agent_difyctl_pat,
         external_agents,
         external_observability,
@@ -429,6 +431,7 @@ def _register_controllers() -> tuple[ModuleType, ...]:
     agent_api_access,
     agent_audio,
     agent_composer,
+    agent_conversation_version,
     agent_difyctl_pat,
     external_agents,
     external_observability,
@@ -541,6 +544,7 @@ __all__ = [
     "agent_audio",
     "agent_composer",
     "agent_config_inspector",
+    "agent_conversation_version",
     "agent_difyctl_pat",
     "agent_log_export",
     "agent_providers",
