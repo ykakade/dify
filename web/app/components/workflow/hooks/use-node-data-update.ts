@@ -8,6 +8,8 @@ import { useNodesReadOnly } from './use-workflow'
 type NodeDataUpdatePayload = {
   id: string
   data: Record<string, unknown>
+  /** Top-level data keys to delete. `data` is merged, so omitting a key from it keeps the old value. */
+  removedKeys?: readonly string[]
 }
 
 export const useNodeDataUpdate = () => {
@@ -16,12 +18,16 @@ export const useNodeDataUpdate = () => {
   const collaborativeWorkflow = useCollaborativeWorkflow()
 
   const handleNodeDataUpdate = useCallback(
-    ({ id, data }: NodeDataUpdatePayload) => {
+    ({ id, data, removedKeys = [] }: NodeDataUpdatePayload) => {
       const { nodes, setNodes } = collaborativeWorkflow.getState()
       const newNodes = produce(nodes, (draft) => {
         const currentNode = draft.find((node) => node.id === id)!
 
-        if (currentNode) currentNode.data = { ...currentNode.data, ...data }
+        if (!currentNode) return
+
+        const nextData: typeof currentNode.data = { ...currentNode.data, ...data }
+        removedKeys.forEach((key) => Reflect.deleteProperty(nextData, key))
+        currentNode.data = nextData
       })
       setNodes(newNodes)
     },

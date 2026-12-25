@@ -50,6 +50,24 @@ it('merges edits into the target node and saves only when draft synchronization 
   })
 })
 
+it('deletes only the keys listed for removal and keeps the other fields of the node', async () => {
+  const { result } = setup()
+  await waitFor(() => expect(result.current.nodes).toHaveLength(2))
+
+  act(() =>
+    result.current.handleNodeDataUpdate({
+      id: 'node-1',
+      data: { extra: true },
+      removedKeys: ['value'],
+    }),
+  )
+
+  const [target, other] = result.current.nodes
+  expect(target?.data).toMatchObject({ title: 'Node 1', extra: true })
+  expect(target?.data).not.toHaveProperty('value')
+  expect(other?.data.value).toBe('untouched')
+})
+
 it('updates the graph and immediately saves with the requested error policy and callback', async () => {
   const { result, sync } = setup()
   const callback = { onSuccess: vi.fn() }

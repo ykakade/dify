@@ -2,18 +2,10 @@ import type { KnowledgeRetrievalNodeType } from '../types'
 import type { ValueSelector } from '@/app/components/workflow/types'
 import { produce } from 'immer'
 import { useCallback, useEffect, useRef } from 'react'
-import { RETRIEVE_TYPE } from '@/types/app'
 
 type Params = {
   inputs: KnowledgeRetrievalNodeType
   doSetInputs: (inputs: KnowledgeRetrievalNodeType) => void
-}
-
-const normalizeInputs = (nextInputs: KnowledgeRetrievalNodeType) => {
-  return produce(nextInputs, (draft) => {
-    if (nextInputs.retrieval_mode === RETRIEVE_TYPE.multiWay) delete draft.single_retrieval_config
-    else delete draft.multiple_retrieval_config
-  })
 }
 
 const useKnowledgeInputManager = ({ inputs, doSetInputs }: Params) => {
@@ -25,9 +17,10 @@ const useKnowledgeInputManager = ({ inputs, doSetInputs }: Params) => {
 
   const setInputs = useCallback(
     (nextInputs: KnowledgeRetrievalNodeType) => {
-      const normalizedInputs = normalizeInputs(nextInputs)
-      doSetInputs(normalizedInputs)
-      inputRef.current = normalizedInputs
+      // Keep the settings of the inactive retrieval mode: legacy single-retrieval nodes reuse their
+      // saved limits when they move to multi-way retrieval.
+      doSetInputs(nextInputs)
+      inputRef.current = nextInputs
     },
     [doSetInputs],
   )

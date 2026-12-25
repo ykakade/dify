@@ -278,6 +278,18 @@ describe('knowledge-retrieval-v2/use-config', () => {
     )
   })
 
+  it('removes the metadata filters from the node when the last filter value is cleared', () => {
+    const { result, data } = setup(
+      createData({ metadata_filters: { tags: ['policy'], node_kinds: ['chunk'] } }),
+    )
+
+    act(() => result.current.handleMetadataFilterChange('tags', []))
+    expect(data().metadata_filters).toEqual({ node_kinds: ['chunk'] })
+
+    act(() => result.current.handleNodeKindToggle('chunk'))
+    expect(data()).not.toHaveProperty('metadata_filters')
+  })
+
   it('enables automatic metadata filtering', () => {
     const { result, data } = setup()
 
