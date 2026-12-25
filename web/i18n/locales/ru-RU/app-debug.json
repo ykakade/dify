@@ -234,9 +234,15 @@
   "voice.voiceSettings.autoPlay": "Автовоспроизведение",
   "voice.voiceSettings.autoPlayDisabled": "Выключить",
   "voice.voiceSettings.autoPlayEnabled": "Включить",
+  "voice.voiceSettings.customVoice": "Пользовательский голос",
   "voice.voiceSettings.language": "Язык",
   "voice.voiceSettings.resolutionTooltip": "Язык, поддерживаемый преобразованием текста в речь.",
   "voice.voiceSettings.title": "Настройки голоса",
+  "voice.voiceSettings.verifyVoice": "Проверить и использовать",
   "voice.voiceSettings.voice": "Голос",
+  "voice.voiceSettings.voiceId": "ID голоса",
+  "voice.voiceSettings.voiceIdDescription": "Введите ID голоса, который может использовать ваша модель TTS, например клонированного. При проверке создаётся короткий образец.",
+  "voice.voiceSettings.voiceIdRejected": "Модель TTS не смогла синтезировать речь с этим ID голоса. Проверьте ID и модель и повторите попытку.",
+  "voice.voiceSettings.voiceIdRequired": "Введите ID голоса.",
   "warningMessage.timeoutExceeded": "Результаты не отображаются из-за тайм-аута. Пожалуйста, обратитесь к журналам для получения полных результатов."
 }

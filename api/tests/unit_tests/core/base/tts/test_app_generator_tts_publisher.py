@@ -85,6 +85,24 @@ class TestAppGeneratorTTSPublisher:
 
         assert publisher.voice == "voice1"
 
+    def test_custom_voice_is_spoken_without_a_preset_match(self, audio_runtime: AudioRuntimeObservations) -> None:
+        # A provider may not list a cloned voice, or may fail to list voices at all.
+        audio_runtime.voices_error = RuntimeError("voice list unavailable")
+        publisher = AppGeneratorTTSPublisher("tenant", "cloned-voice-id", custom_voice=True)
+
+        _run(publisher, _text_event("Hello"))
+
+        assert audio_runtime.tts_calls == [{"content_text": "Hello", "voice": "cloned-voice-id"}]
+        assert audio_runtime.voice_calls == []
+
+    @pytest.mark.parametrize("voice", ["", None])
+    def test_custom_voice_without_an_id_uses_the_default_preset(
+        self, audio_runtime: AudioRuntimeObservations, voice: str | None
+    ) -> None:
+        publisher = AppGeneratorTTSPublisher("tenant", voice, custom_voice=True)
+
+        assert publisher.voice == "voice1"
+
     def test_publish_puts_message_in_queue(self, audio_runtime: AudioRuntimeObservations) -> None:
         publisher = AppGeneratorTTSPublisher("tenant", "voice1")
         message = _text_event("queued text")

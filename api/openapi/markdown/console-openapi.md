@@ -24757,6 +24757,7 @@ Legacy Chat App model config used only for follow-up question generation.
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
 | autoPlay | string, <br>**Available values:** "disabled", "enabled" |  | No |
+| customVoice | boolean |  | No |
 | enabled | boolean |  | No |
 | language | string |  | No |
 | voice | string |  | No |
@@ -26496,6 +26497,7 @@ Function Suggested questions after answer disabled.
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
 | autoPlay | string, <br>**Available values:** "disabled", "enabled" | *Enum:* `"disabled"`, `"enabled"` | No |
+| customVoice | boolean |  | No |
 | enabled | boolean |  | No |
 | language | string |  | No |
 | voice | string |  | No |
@@ -26505,6 +26507,7 @@ Function Suggested questions after answer disabled.
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
 | autoPlay | string, <br>**Available values:** "disabled", "enabled" | *Enum:* `"disabled"`, `"enabled"` | No |
+| customVoice | boolean |  | No |
 | enabled | boolean |  | Yes |
 | language | string |  | No |
 | voice | string |  | No |
@@ -33716,7 +33719,7 @@ The app was not found in this workspace.
 | suggested_questions | [ string ] |  | Yes |
 | suggested_questions_after_answer | { **"enabled"**: boolean } |  | Yes |
 | system_parameters | [SystemParameters](#systemparameters) | System-level parameter limits. | Yes |
-| text_to_speech | { **"autoPlay"**: string, **"enabled"**: boolean, **"language"**: string, **"voice"**: string } |  | Yes |
+| text_to_speech | { **"autoPlay"**: string, **"customVoice"**: boolean, **"enabled"**: boolean, **"language"**: string, **"voice"**: string } |  | Yes |
 | user_input_form | [ object<br>object<br>object<br>object<br>object<br>object<br>object<br>object<br>object ] |  | Yes |
 
 #### InstalledAppResponse
@@ -39855,7 +39858,7 @@ Enum class for parameter type.
 | suggested_questions | [ string ] |  | Yes |
 | suggested_questions_after_answer | { **"enabled"**: boolean } |  | Yes |
 | system_parameters | [SystemParameters](#systemparameters) | System-level parameter limits. | Yes |
-| text_to_speech | { **"autoPlay"**: string, **"enabled"**: boolean, **"language"**: string, **"voice"**: string } |  | Yes |
+| text_to_speech | { **"autoPlay"**: string, **"customVoice"**: boolean, **"enabled"**: boolean, **"language"**: string, **"voice"**: string } |  | Yes |
 | user_input_form | [ object ] |  | Yes |
 
 #### ParserAsset
@@ -46904,6 +46907,7 @@ Data entity
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
 | autoPlay | string, <br>**Available values:** "disabled", "enabled" |  | No |
+| customVoice | boolean |  | No |
 | enabled | boolean |  | No |
 | language | string |  | No |
 | voice | string |  | No |

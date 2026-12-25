@@ -234,9 +234,15 @@
   "voice.voiceSettings.autoPlay": "自動再生",
   "voice.voiceSettings.autoPlayDisabled": "閉じる",
   "voice.voiceSettings.autoPlayEnabled": "開ける",
+  "voice.voiceSettings.customVoice": "カスタム音声",
   "voice.voiceSettings.language": "言語",
   "voice.voiceSettings.resolutionTooltip": "テキスト読み上げの音声言語をサポートします。",
   "voice.voiceSettings.title": "音声設定",
+  "voice.voiceSettings.verifyVoice": "確認して使用",
   "voice.voiceSettings.voice": "音声",
+  "voice.voiceSettings.voiceId": "音声 ID",
+  "voice.voiceSettings.voiceIdDescription": "クローン音声など、TTS モデルで使用できる音声の ID を入力してください。確認時に短いサンプルを生成します。",
+  "voice.voiceSettings.voiceIdRejected": "TTS モデルはこの音声 ID で音声を生成できませんでした。ID とモデルを確認して、もう一度お試しください。",
+  "voice.voiceSettings.voiceIdRequired": "音声 ID を入力してください。",
   "warningMessage.timeoutExceeded": "タイムアウトのため結果が表示されません。完全な結果を取得するにはログを参照してください。"
 }

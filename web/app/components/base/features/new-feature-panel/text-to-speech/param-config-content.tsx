@@ -1,4 +1,5 @@
-import type { OnFeaturesChange } from '@/app/components/base/features/types'
+import type { VoiceOwner } from './custom-voice-form'
+import type { OnFeaturesChange, TextToSpeech } from '@/app/components/base/features/types'
 import type { I18nKeysWithPrefix } from '@/types/i18n'
 import { Infotip, InfotipContent, InfotipTrigger } from '@langgenius/dify-ui/infotip'
 import {
@@ -11,13 +12,14 @@ import {
   SelectPopup,
   SelectPortal,
   SelectPositioner,
+  SelectSeparator,
   SelectTrigger,
   SelectValue,
 } from '@langgenius/dify-ui/select'
 import { Switch } from '@langgenius/dify-ui/switch'
 import { skipToken, useQuery } from '@tanstack/react-query'
 import { produce } from 'immer'
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router'
 import { replace } from 'string-ts'
@@ -26,6 +28,10 @@ import { useFeatures, useFeaturesStore } from '@/app/components/base/features/ho
 import { languages } from '@/i18n/language'
 import { consoleQuery } from '@/service/console'
 import { TtsAutoPlay } from '@/types/app'
+import { CustomVoiceForm } from './custom-voice-form'
+
+// An object cannot equal a provider's voice ID.
+const CUSTOM_VOICE = { kind: 'custom' } as const
 
 type SelectOption = {
   value: string
@@ -74,12 +80,21 @@ const VoiceParamConfig = ({ onClose, onChange }: VoiceParamConfigProps) => {
             : skipToken,
         }),
   )
+  let owner: VoiceOwner | undefined
+  if (params.agentId) owner = { agentId: params.agentId }
+  else if (params.appId) owner = { appId: params.appId }
+
+  const hasCustomVoice = !!text2speech?.customVoice && !!text2speech.voice
+  const [isEnteringCustomVoice, setIsEnteringCustomVoice] = useState(false)
+  const showCustomVoice = hasCustomVoice || isEnteringCustomVoice
+  const customVoiceLabel = t(($) => $['voice.voiceSettings.customVoice'], { ns: 'appDebug' })
+
   let voiceItem = voiceItems?.find((item) => item.value === text2speech?.voice)
   if (voiceItems && !voiceItem) voiceItem = voiceItems[0]
   const localVoicePlaceholder =
     voiceItem?.name || t(($) => $['placeholder.select'], { ns: 'common' })
 
-  const handleChange = (value: Record<string, string>) => {
+  const handleChange = (value: Partial<TextToSpeech>) => {
     const { features, setFeatures } = featuresStore!.getState()
 
     const newFeatures = produce(features, (draft) => {
@@ -158,13 +173,19 @@ const VoiceParamConfig = ({ onClose, onChange }: VoiceParamConfigProps) => {
           {t(($) => $['voice.voiceSettings.voice'], { ns: 'appDebug' })}
         </div>
         <div className="flex items-center gap-1">
-          <Select
-            value={voiceItem?.value ?? null}
+          <Select<string | typeof CUSTOM_VOICE>
+            value={showCustomVoice ? CUSTOM_VOICE : (voiceItem?.value ?? null)}
             disabled={!languageItem}
             onValueChange={(nextValue) => {
               if (nextValue == null || nextValue === '') return
+              if (typeof nextValue !== 'string') {
+                setIsEnteringCustomVoice(true)
+                return
+              }
+              setIsEnteringCustomVoice(false)
               handleChange({
                 voice: nextValue,
+                customVoice: false,
               })
             }}
           >
@@ -172,7 +193,9 @@ const VoiceParamConfig = ({ onClose, onChange }: VoiceParamConfigProps) => {
               <SelectTrigger
                 aria-label={t(($) => $['voice.voiceSettings.voice'], { ns: 'appDebug' })}
               >
-                <SelectValue>{voiceItem?.name ?? localVoicePlaceholder}</SelectValue>
+                <SelectValue>
+                  {showCustomVoice ? customVoiceLabel : (voiceItem?.name ?? localVoicePlaceholder)}
+                </SelectValue>
                 <SelectIcon />
               </SelectTrigger>
               <SelectPortal>
@@ -185,21 +208,38 @@ const VoiceParamConfig = ({ onClose, onChange }: VoiceParamConfigProps) => {
                           <SelectItemIndicator />
                         </SelectItem>
                       ))}
+                      {owner && (
+                        <>
+                          {!!voiceItems?.length && <SelectSeparator />}
+                          <SelectItem value={CUSTOM_VOICE}>
+                            <SelectItemText>{customVoiceLabel}</SelectItemText>
+                            <SelectItemIndicator />
+                          </SelectItem>
+                        </>
+                      )}
                     </SelectList>
                   </SelectPopup>
                 </SelectPositioner>
               </SelectPortal>
             </div>
           </Select>
-          {languageItem?.example && (
+          {languageItem?.example && (hasCustomVoice || !isEnteringCustomVoice) && (
             <AudioBtn
               variant="audition"
               className="shrink-0"
               value={languageItem.example}
-              voice={voiceItem?.value}
+              voice={hasCustomVoice ? text2speech.voice : voiceItem?.value}
             />
           )}
         </div>
+        {showCustomVoice && owner && languageItem && (
+          <CustomVoiceForm
+            owner={owner}
+            sampleText={languageItem.example}
+            savedVoice={hasCustomVoice ? text2speech.voice : undefined}
+            onVerified={(voice) => handleChange({ voice, customVoice: true })}
+          />
+        )}
       </div>
       <div>
         <div className="mb-1 py-1 system-sm-semibold text-text-secondary">

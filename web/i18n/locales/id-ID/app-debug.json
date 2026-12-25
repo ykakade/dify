@@ -234,9 +234,15 @@
   "voice.voiceSettings.autoPlay": "Putar Otomatis",
   "voice.voiceSettings.autoPlayDisabled": "Dinonaktifkan",
   "voice.voiceSettings.autoPlayEnabled": "Di atas",
+  "voice.voiceSettings.customVoice": "Suara kustom",
   "voice.voiceSettings.language": "Bahasa",
   "voice.voiceSettings.resolutionTooltip": "Bahasa pendukung suara text-to-speech。",
   "voice.voiceSettings.title": "Pengaturan Suara",
+  "voice.voiceSettings.verifyVoice": "Verifikasi dan gunakan",
   "voice.voiceSettings.voice": "Suara",
+  "voice.voiceSettings.voiceId": "ID suara",
+  "voice.voiceSettings.voiceIdDescription": "Masukkan ID suara yang dapat digunakan model TTS Anda, misalnya suara hasil kloning. Verifikasi membuat sampel singkat.",
+  "voice.voiceSettings.voiceIdRejected": "Model TTS tidak dapat menghasilkan ucapan dengan ID suara ini. Periksa ID dan modelnya, lalu coba lagi.",
+  "voice.voiceSettings.voiceIdRequired": "Masukkan ID suara.",
   "warningMessage.timeoutExceeded": "Hasil tidak ditampilkan karena batas waktu. Silakan lihat log untuk mengumpulkan hasil lengkap."
 }

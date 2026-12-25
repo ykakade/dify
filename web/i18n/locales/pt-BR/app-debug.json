@@ -234,9 +234,15 @@
   "voice.voiceSettings.autoPlay": "Reprodução automática",
   "voice.voiceSettings.autoPlayDisabled": "fecho",
   "voice.voiceSettings.autoPlayEnabled": "ligar",
+  "voice.voiceSettings.customVoice": "Voz personalizada",
   "voice.voiceSettings.language": "línguas",
   "voice.voiceSettings.resolutionTooltip": "Texto para voz timbre suporta idiomas.",
   "voice.voiceSettings.title": "voz As configurações",
+  "voice.voiceSettings.verifyVoice": "Verificar e usar",
   "voice.voiceSettings.voice": "voz",
+  "voice.voiceSettings.voiceId": "ID da voz",
+  "voice.voiceSettings.voiceIdDescription": "Insira o ID de uma voz que seu modelo de TTS possa usar, como uma voz clonada. A verificação gera uma amostra curta.",
+  "voice.voiceSettings.voiceIdRejected": "O modelo de TTS não conseguiu gerar fala com este ID de voz. Verifique o ID e o modelo e tente novamente.",
+  "voice.voiceSettings.voiceIdRequired": "Insira um ID de voz.",
   "warningMessage.timeoutExceeded": "Os resultados não são exibidos devido ao tempo limite. Consulte os logs para obter os resultados completos."
 }

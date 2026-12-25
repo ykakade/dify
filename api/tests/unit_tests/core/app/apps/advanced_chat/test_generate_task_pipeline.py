@@ -63,7 +63,7 @@ from core.app.entities.task_entities import (
     WorkflowFinishStreamResponse,
     WorkflowTaskState,
 )
-from core.base.tts.app_generator_tts_publisher import AudioTrunk
+from core.base.tts.app_generator_tts_publisher import AppGeneratorTTSPublisher, AudioTrunk
 from core.moderation.base import ModerationAction, ModerationOutputsResult
 from core.moderation.output_moderation import ModerationRule, OutputModeration
 from core.workflow.file_reference import build_file_reference
@@ -719,6 +719,27 @@ class TestAdvancedChatGenerateTaskPipeline:
         response = pipeline._listen_audio_msg(publisher=publisher, task_id="task")
 
         assert isinstance(response, MessageAudioStreamResponse)
+
+    @pytest.mark.parametrize(
+        ("marker", "custom_voice"), [({}, False), ({"customVoice": False}, False), ({"customVoice": True}, True)]
+    )
+    def test_custom_voice_marker_reaches_the_tts_publisher(
+        self, monkeypatch: pytest.MonkeyPatch, marker: dict[str, bool], custom_voice: bool
+    ) -> None:
+        pipeline = _make_pipeline()
+        pipeline._base_task_pipeline.stream = True
+        pipeline._workflow_features_dict = {
+            "text_to_speech": {"enabled": True, "autoPlay": "enabled", "voice": "v", "language": "en", **marker}
+        }
+        monkeypatch.setattr(pipeline, "_process_stream_response", lambda **_kwargs: iter([]))
+        publisher = mock.create_autospec(AppGeneratorTTSPublisher)
+        publisher.return_value.check_and_get_audio.return_value = AudioTrunk(status="finish", audio="")
+        monkeypatch.setattr("core.app.apps.advanced_chat.generate_task_pipeline.AppGeneratorTTSPublisher", publisher)
+
+        list(pipeline._wrapper_process_stream_response())
+
+        assert publisher.call_args.args[:3] == ("tenant", "v", "en")
+        assert publisher.call_args.kwargs["custom_voice"] is custom_voice
 
     def test_handle_ping_event(self):
         pipeline = _make_pipeline()

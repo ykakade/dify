@@ -219,6 +219,7 @@ class WorkflowTextToSpeechPayload(WorkflowFeatureTogglePayload):
     language: str | None = None
     voice: str | None = None
     autoPlay: Literal["enabled", "disabled"] | None = None  # noqa: N815  # Public field name.
+    customVoice: bool | None = None  # noqa: N815  # Public field name.
 
 
 class WorkflowSensitiveWordAvoidancePayload(WorkflowFeatureTogglePayload):

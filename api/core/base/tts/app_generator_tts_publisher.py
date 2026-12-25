@@ -36,11 +36,20 @@ class AppGeneratorTTSPublisher:
     def __init__(
         self,
         tenant_id: str,
-        voice: str,
+        voice: str | None,
         language: str | None = None,
         app_type: CreditUsageAppType = CreditUsageAppType.UNKNOWN,
         created_by: CreditUsageCreatedBy = CreditUsageCreatedBy.AUDIO,
+        *,
+        custom_voice: bool = False,
     ):
+        """Start synthesis with the tenant's default TTS model.
+
+        A preset voice the model does not list falls back to the model's first voice, so an app keeps speaking after
+        the workspace changes its TTS model. ``custom_voice`` marks an ID the user entered, which the model need not
+        list: it is sent unchanged, and the provider reports an unknown ID as a synthesis error. A blank voice always
+        uses the first listed voice.
+        """
         self.logger = logging.getLogger(__name__)
         self.tenant_id = tenant_id
         self.msg_text = ""
@@ -56,11 +65,11 @@ class AppGeneratorTTSPublisher:
             tenant_id=self.tenant_id, model_type=ModelType.TTS
         )
         self._declared_audio_mime_type = get_model_audio_mime_type(self.model_instance)
-        self.voices = self.model_instance.get_tts_voices(language=language)
-        values = [voice.get("value") for voice in self.voices]
-        self.voice = voice
-        if not voice or voice not in values:
-            self.voice = self.voices[0].get("value")
+        if voice and custom_voice:
+            self.voice = voice
+        else:
+            presets = [preset["value"] for preset in self.model_instance.get_tts_voices(language=language)]
+            self.voice = voice if voice and voice in presets else presets[0]
         self.max_sentence = 2
         self._last_audio_event: AudioTrunk | None = None
         self._cancelled = threading.Event()

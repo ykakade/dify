@@ -234,9 +234,15 @@
   "voice.voiceSettings.autoPlay": "Redare automata",
   "voice.voiceSettings.autoPlayDisabled": "închidere",
   "voice.voiceSettings.autoPlayEnabled": "Deschis",
+  "voice.voiceSettings.customVoice": "Voce personalizată",
   "voice.voiceSettings.language": "Limbă",
   "voice.voiceSettings.resolutionTooltip": "Suport pentru limba de voce text-to-speech.",
   "voice.voiceSettings.title": "Setări Voce",
+  "voice.voiceSettings.verifyVoice": "Verifică și folosește",
   "voice.voiceSettings.voice": "Voce",
+  "voice.voiceSettings.voiceId": "ID voce",
+  "voice.voiceSettings.voiceIdDescription": "Introduceți ID-ul unei voci pe care modelul TTS o poate folosi, cum ar fi o voce clonată. Verificarea generează o mostră scurtă.",
+  "voice.voiceSettings.voiceIdRejected": "Modelul TTS nu a putut genera vorbire cu acest ID de voce. Verificați ID-ul și modelul, apoi încercați din nou.",
+  "voice.voiceSettings.voiceIdRequired": "Introduceți un ID de voce.",
   "warningMessage.timeoutExceeded": "Rezultatele nu sunt afișate din cauza expirării. Vă rugăm să consultați jurnalele pentru a colecta rezultatele complete."
 }

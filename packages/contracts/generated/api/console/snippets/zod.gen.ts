@@ -952,6 +952,7 @@ export const zAgentFeatureToggleConfig = z.object({
  */
 export const zAgentTextToSpeechFeatureConfig = z.object({
   autoPlay: z.enum(['disabled', 'enabled']).nullish(),
+  customVoice: z.boolean().nullish(),
   enabled: z.boolean().optional().default(false),
   language: z.string().nullish(),
   voice: z.string().nullish(),

@@ -234,9 +234,15 @@
   "voice.voiceSettings.autoPlay": "ऑटो प्ले",
   "voice.voiceSettings.autoPlayDisabled": "सोडा",
   "voice.voiceSettings.autoPlayEnabled": "चालू करणे",
+  "voice.voiceSettings.customVoice": "कस्टम वॉयस",
   "voice.voiceSettings.language": "भाषा",
   "voice.voiceSettings.resolutionTooltip": "टेक्स्ट-टू-स्पीच वॉयस सपोर्ट भाषा।",
   "voice.voiceSettings.title": "वॉयस सेटिंग्स",
+  "voice.voiceSettings.verifyVoice": "सत्यापित करें और उपयोग करें",
   "voice.voiceSettings.voice": "वॉयस",
+  "voice.voiceSettings.voiceId": "वॉयस ID",
+  "voice.voiceSettings.voiceIdDescription": "ऐसी वॉयस की ID दर्ज करें जिसे आपका TTS मॉडल उपयोग कर सकता है, जैसे क्लोन की गई वॉयस। सत्यापन एक छोटा नमूना बनाता है।",
+  "voice.voiceSettings.voiceIdRejected": "TTS मॉडल इस वॉयस ID से वाक् उत्पन्न नहीं कर सका। ID और मॉडल की जाँच करें, फिर दोबारा प्रयास करें।",
+  "voice.voiceSettings.voiceIdRequired": "वॉयस ID दर्ज करें।",
   "warningMessage.timeoutExceeded": "परिणाम टाइमआउट के कारण प्रदर्शित नहीं किए गए हैं। कृपया संपूर्ण परिणामों को इकट्ठा करने के लिए लॉग्स का संदर्भ लें।"
 }

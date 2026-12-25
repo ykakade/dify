@@ -1383,6 +1383,7 @@ export const zAgentFeatureToggleConfig = z.object({
  */
 export const zAgentTextToSpeechFeatureConfig = z.object({
   autoPlay: z.enum(['disabled', 'enabled']).nullish(),
+  customVoice: z.boolean().nullish(),
   enabled: z.boolean().optional().default(false),
   language: z.string().nullish(),
   voice: z.string().nullish(),
@@ -1665,6 +1666,7 @@ export const zPromptType = z.enum(['advanced', 'simple'])
  */
 export const zAppTextToSpeechResponse = z.object({
   autoPlay: z.enum(['disabled', 'enabled']).optional(),
+  customVoice: z.boolean().optional(),
   enabled: z.boolean(),
   language: z.string().optional(),
   voice: z.string().optional(),

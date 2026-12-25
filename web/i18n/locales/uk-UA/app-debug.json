@@ -234,9 +234,15 @@
   "voice.voiceSettings.autoPlay": "Автоматичне відтворення",
   "voice.voiceSettings.autoPlayDisabled": "закриття",
   "voice.voiceSettings.autoPlayEnabled": "ВІДЧИНЕНО",
+  "voice.voiceSettings.customVoice": "Власний голос",
   "voice.voiceSettings.language": "Мова",
   "voice.voiceSettings.resolutionTooltip": "Мовна підтримка для синтезу мовлення.",
   "voice.voiceSettings.title": "Налаштування голосу",
+  "voice.voiceSettings.verifyVoice": "Перевірити й використати",
   "voice.voiceSettings.voice": "Голос",
+  "voice.voiceSettings.voiceId": "ID голосу",
+  "voice.voiceSettings.voiceIdDescription": "Введіть ID голосу, який може використовувати ваша модель TTS, наприклад клонованого. Під час перевірки створюється короткий зразок.",
+  "voice.voiceSettings.voiceIdRejected": "Модель TTS не змогла синтезувати мовлення з цим ID голосу. Перевірте ID і модель та спробуйте ще раз.",
+  "voice.voiceSettings.voiceIdRequired": "Введіть ID голосу.",
   "warningMessage.timeoutExceeded": "Результати не відображаються через тайм-аут. Будь ласка, зверніться до журналів, щоб отримати повні результати."
 }

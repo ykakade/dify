@@ -930,6 +930,7 @@ def test_create_or_update_app_flushes_new_model_config_before_signal(
         ("text_to_speech", "voice", None),
         ("text_to_speech", "language", 123),
         ("text_to_speech", "autoPlay", "auto"),
+        ("text_to_speech", "customVoice", "yes"),
     ],
 )
 def test_chat_dsl_import_rejects_invalid_feature_fields(
@@ -952,7 +953,13 @@ def test_chat_dsl_import_preserves_valid_feature_fields(sqlite_session: Session)
     app = _app()
     model_config = {
         "suggested_questions_after_answer": {"enabled": True, "prompt": "Follow up"},
-        "text_to_speech": {"enabled": True, "voice": "alloy", "language": "en", "autoPlay": "disabled"},
+        "text_to_speech": {
+            "enabled": True,
+            "voice": "cloned-voice-id",
+            "language": "en",
+            "autoPlay": "disabled",
+            "customVoice": True,
+        },
     }
 
     AppDslService(session=sqlite_session)._create_or_update_app(

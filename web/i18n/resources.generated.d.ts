@@ -1743,10 +1743,16 @@ export default interface Resources {
     'voice.voiceSettings.autoPlay': 'Auto Play'
     'voice.voiceSettings.autoPlayDisabled': 'Off'
     'voice.voiceSettings.autoPlayEnabled': 'On'
+    'voice.voiceSettings.customVoice': 'Custom voice'
     'voice.voiceSettings.language': 'Language'
     'voice.voiceSettings.resolutionTooltip': 'Text-to-speech voice support language。'
     'voice.voiceSettings.title': 'Voice Settings'
+    'voice.voiceSettings.verifyVoice': 'Verify and use'
     'voice.voiceSettings.voice': 'Voice'
+    'voice.voiceSettings.voiceId': 'Voice ID'
+    'voice.voiceSettings.voiceIdDescription': 'Enter the ID of a voice that your TTS model can use, such as a cloned voice. Verification generates a short sample.'
+    'voice.voiceSettings.voiceIdRejected': 'The TTS model could not generate speech with this voice ID. Check the ID and the model, then try again.'
+    'voice.voiceSettings.voiceIdRequired': 'Enter a voice ID.'
     'warningMessage.timeoutExceeded': 'Results are not displayed due to timeout. Please refer to the logs to gather complete results.'
   }
   appGeneration: {

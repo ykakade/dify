@@ -3733,6 +3733,7 @@ export const zAppSensitiveWordAvoidanceResponse = z.object({
  */
 export const zAppTextToSpeechResponse = z.object({
   autoPlay: z.enum(['disabled', 'enabled']).optional(),
+  customVoice: z.boolean().optional(),
   enabled: z.boolean(),
   language: z.string().optional(),
   voice: z.string().optional(),
@@ -4346,6 +4347,7 @@ export const zAppFeaturePayload = z
 export const zAppTextToSpeechPayload = z
   .object({
     autoPlay: z.enum(['disabled', 'enabled']).optional(),
+    customVoice: z.boolean().optional(),
     enabled: z.boolean().nullish(),
     language: z.string().optional(),
     voice: z.string().optional(),
@@ -4711,6 +4713,7 @@ export const zWorkflowSuggestedQuestionsAfterAnswerPayload = z.object({
  */
 export const zWorkflowTextToSpeechPayload = z.object({
   autoPlay: z.enum(['disabled', 'enabled']).nullish(),
+  customVoice: z.boolean().nullish(),
   enabled: z.boolean().nullish(),
   language: z.string().nullish(),
   voice: z.string().nullish(),
@@ -5818,6 +5821,7 @@ export const zAgentFeatureToggleConfig = z.object({
  */
 export const zAgentTextToSpeechFeatureConfig = z.object({
   autoPlay: z.enum(['disabled', 'enabled']).nullish(),
+  customVoice: z.boolean().nullish(),
   enabled: z.boolean().optional().default(false),
   language: z.string().nullish(),
   voice: z.string().nullish(),

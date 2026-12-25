@@ -234,9 +234,15 @@
   "voice.voiceSettings.autoPlay": "ຫຼິ້ນອັດຕະໂນມັດ",
   "voice.voiceSettings.autoPlayDisabled": "ປິດ",
   "voice.voiceSettings.autoPlayEnabled": "ເປີດ",
+  "voice.voiceSettings.customVoice": "ສຽງກຳນົດເອງ",
   "voice.voiceSettings.language": "ພາສາ",
   "voice.voiceSettings.resolutionTooltip": "ພາສາທີ່ຮອງຮັບສຳລັບສຽງປ່ຽນຂໍ້ຄວາມເປັນສຽງ。",
   "voice.voiceSettings.title": "ການຕັ້ງຄ່າສຽງ",
+  "voice.voiceSettings.verifyVoice": "ກວດສອບ ແລະ ໃຊ້",
   "voice.voiceSettings.voice": "ສຽງ",
+  "voice.voiceSettings.voiceId": "ID ສຽງ",
+  "voice.voiceSettings.voiceIdDescription": "ປ້ອນ ID ຂອງສຽງທີ່ໂມເດວ TTS ຂອງທ່ານໃຊ້ໄດ້ ເຊັ່ນ ສຽງທີ່ໂຄລນ. ການກວດສອບຈະສ້າງຕົວຢ່າງສັ້ນໆ.",
+  "voice.voiceSettings.voiceIdRejected": "ໂມເດວ TTS ບໍ່ສາມາດສ້າງສຽງເວົ້າດ້ວຍ ID ສຽງນີ້ໄດ້. ກວດສອບ ID ແລະ ໂມເດວ ແລ້ວລອງໃໝ່.",
+  "voice.voiceSettings.voiceIdRequired": "ປ້ອນ ID ສຽງ.",
   "warningMessage.timeoutExceeded": "ບໍ່ສາມາດສະແດງຜົນໄດ້ເນື່ອງຈາກໝົດເວລາ. ກະລຸນາກວດສອບບັນທຶກ (Logs) ເພື່ອເບິ່ງຜົນລັບທັງໝົດ."
 }

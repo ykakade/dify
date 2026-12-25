@@ -104,6 +104,7 @@ class TextToSpeechConfig(TypedDict):
     voice: NotRequired[str]
     language: NotRequired[str]
     autoPlay: NotRequired[Literal["enabled", "disabled"]]
+    customVoice: NotRequired[bool]
 
 
 class SuggestedQuestionsAfterAnswerModelConfig(TypedDict):

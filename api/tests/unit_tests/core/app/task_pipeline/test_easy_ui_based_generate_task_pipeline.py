@@ -1151,6 +1151,7 @@ class _ScriptedPublisher(AppGeneratorTTSPublisher):
 
     def __init__(self) -> None:
         self.arguments: tuple[str, str, str | None, CreditUsageAppType] | None = None
+        self.custom_voice: bool | None = None
         self.inline: list[AudioTrunk | None] = []
         self.final: list[AudioTrunk] = [AudioTrunk("finish", b"")]
         self.published: list[AppQueueEvent | None] = []
@@ -1178,9 +1179,15 @@ class TestSpeech:
         publisher = _ScriptedPublisher()
 
         def create(
-            tenant_id: str, voice: str, language: str | None, app_type: CreditUsageAppType
+            tenant_id: str,
+            voice: str,
+            language: str | None,
+            app_type: CreditUsageAppType,
+            *,
+            custom_voice: bool = False,
         ) -> _ScriptedPublisher:
             assert publisher.arguments is None
+            publisher.custom_voice = custom_voice
             publisher.arguments = (tenant_id, voice, language, app_type)
             return publisher
 
@@ -1288,6 +1295,23 @@ class TestSpeech:
             _stream(self._pipeline(), _end())
 
         assert publisher.cancelled
+
+    @pytest.mark.parametrize(
+        ("text_to_speech", "custom_voice"),
+        [({}, False), ({"customVoice": False}, False), ({"customVoice": True}, True)],
+    )
+    def test_custom_voice_marker_reaches_the_publisher(
+        self,
+        stored_message: _StoreMessage,
+        publisher: _ScriptedPublisher,
+        text_to_speech: dict[str, object],
+        custom_voice: bool,
+    ) -> None:
+        stored_message()
+
+        _stream(self._pipeline(text_to_speech), _end())
+
+        assert publisher.custom_voice is custom_voice
 
     @pytest.mark.parametrize("text_to_speech", [{"autoPlay": "disabled"}, {"enabled": False}])
     def test_speech_must_be_enabled_and_automatic(

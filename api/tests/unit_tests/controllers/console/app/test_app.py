@@ -18,7 +18,7 @@ import pytest
 import yaml
 from flask import Flask, Response
 from flask_restx import Resource
-from pydantic import ValidationError
+from pydantic import TypeAdapter, ValidationError
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 from werkzeug.datastructures import MultiDict
@@ -46,7 +46,7 @@ from controllers.console.app.site import AppSiteUpdatePayload
 from controllers.console.app.workflow import SyncDraftWorkflowPayload
 from controllers.console.app.workflow_draft_variable import EnvironmentVariableUpdatePayload
 from fields import app_fields
-from fields.app_model_config_response import AppModelConfigResponse
+from fields.app_model_config_response import AppModelConfigResponse, AppTextToSpeechResponse
 from libs.exception import BaseHTTPException
 from libs.login import AccountWithTenant
 from libs.pagination import PaginatedResult
@@ -962,6 +962,14 @@ class TestAppResponseModelsCases:
         reimported.from_model_config_dict(model_config)
         assert reimported.dataset_configs_dict == dataset_configs
         assert reimported.user_input_form_list == [external_form]
+
+    @staticmethod
+    def test_model_config_response_keeps_the_custom_voice_marker() -> None:
+        text_to_speech = {"enabled": True, "voice": "cloned-voice-id", "language": "en-US", "customVoice": True}
+
+        response = TypeAdapter(AppTextToSpeechResponse).validate_python(text_to_speech)
+
+        assert response == text_to_speech
 
     @staticmethod
     def test_recommended_app_model_configs_keep_all_published_fields():

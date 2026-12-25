@@ -234,9 +234,15 @@
   "voice.voiceSettings.autoPlay": "تشغيل تلقائي",
   "voice.voiceSettings.autoPlayDisabled": "إيقاف",
   "voice.voiceSettings.autoPlayEnabled": "تشغيل",
+  "voice.voiceSettings.customVoice": "صوت مخصص",
   "voice.voiceSettings.language": "اللغة",
   "voice.voiceSettings.resolutionTooltip": "دعم لغة تحويل النص إلى كلام.",
   "voice.voiceSettings.title": "إعدادات الصوت",
+  "voice.voiceSettings.verifyVoice": "تحقق واستخدم",
   "voice.voiceSettings.voice": "صوت",
+  "voice.voiceSettings.voiceId": "معرّف الصوت",
+  "voice.voiceSettings.voiceIdDescription": "أدخل معرّف صوت يمكن لنموذج تحويل النص إلى كلام استخدامه، مثل صوت مستنسخ. يُنشئ التحقق عينة قصيرة.",
+  "voice.voiceSettings.voiceIdRejected": "تعذّر على نموذج تحويل النص إلى كلام إنشاء الكلام بمعرّف الصوت هذا. تحقق من المعرّف والنموذج ثم حاول مرة أخرى.",
+  "voice.voiceSettings.voiceIdRequired": "أدخل معرّف الصوت.",
   "warningMessage.timeoutExceeded": "لا يتم عرض النتائج بسبب المهلة. يرجى الرجوع إلى السجلات لجمع النتائج الكاملة."
 }

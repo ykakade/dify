@@ -263,6 +263,7 @@ class WorkflowAppGenerateTaskPipeline(GraphRuntimeStateSupport):
                 features_dict["text_to_speech"].get("voice"),
                 features_dict["text_to_speech"].get("language"),
                 get_credit_usage_app_type(self._application_generate_entity.app_config.app_mode),
+                custom_voice=features_dict["text_to_speech"].get("customVoice") is True,
             )
 
         try:

@@ -234,9 +234,15 @@
   "voice.voiceSettings.autoPlay": "Avtomatik səsləndirmə",
   "voice.voiceSettings.autoPlayDisabled": "Sönülü",
   "voice.voiceSettings.autoPlayEnabled": "Açıq",
+  "voice.voiceSettings.customVoice": "Fərdi səs",
   "voice.voiceSettings.language": "Dil",
   "voice.voiceSettings.resolutionTooltip": "Mətni nitqə çevirmək üçün seçilmiş səsin dəstəklədiyi dil.",
   "voice.voiceSettings.title": "Səs parametrləri",
+  "voice.voiceSettings.verifyVoice": "Yoxla və istifadə et",
   "voice.voiceSettings.voice": "Səs",
+  "voice.voiceSettings.voiceId": "Səs ID-si",
+  "voice.voiceSettings.voiceIdDescription": "TTS modelinizin istifadə edə bildiyi səsin, məsələn, klonlanmış səsin ID-sini daxil edin. Yoxlama qısa nümunə yaradır.",
+  "voice.voiceSettings.voiceIdRejected": "TTS modeli bu səs ID-si ilə nitq yarada bilmədi. ID-ni və modeli yoxlayın, sonra yenidən cəhd edin.",
+  "voice.voiceSettings.voiceIdRequired": "Səs ID-sini daxil edin.",
   "warningMessage.timeoutExceeded": "Vaxt limiti aşıldığı üçün nəticələr göstərilmir. Tam nəticələri əldə etmək üçün jurnallara baxın."
 }

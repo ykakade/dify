@@ -385,6 +385,7 @@ export type InstalledAppParametersResponse = {
   system_parameters: SystemParameters
   text_to_speech: {
     autoPlay?: string
+    customVoice?: boolean
     enabled?: boolean
     language?: string
     voice?: string

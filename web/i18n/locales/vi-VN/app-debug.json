@@ -234,9 +234,15 @@
   "voice.voiceSettings.autoPlay": "Tự động phát",
   "voice.voiceSettings.autoPlayDisabled": "Đã tắt",
   "voice.voiceSettings.autoPlayEnabled": "Đã bật",
+  "voice.voiceSettings.customVoice": "Giọng nói tùy chỉnh",
   "voice.voiceSettings.language": "Ngôn ngữ",
   "voice.voiceSettings.resolutionTooltip": "Chuyển đổi văn bản thành giọng nói hỗ trợ ngôn ngữ.",
   "voice.voiceSettings.title": "Cài đặt giọng nói",
+  "voice.voiceSettings.verifyVoice": "Xác minh và sử dụng",
   "voice.voiceSettings.voice": "Giọng nói",
+  "voice.voiceSettings.voiceId": "ID giọng nói",
+  "voice.voiceSettings.voiceIdDescription": "Nhập ID của giọng nói mà mô hình TTS của bạn có thể dùng, chẳng hạn như giọng nói nhân bản. Quá trình xác minh sẽ tạo một đoạn mẫu ngắn.",
+  "voice.voiceSettings.voiceIdRejected": "Mô hình TTS không thể tạo giọng nói bằng ID này. Hãy kiểm tra ID và mô hình rồi thử lại.",
+  "voice.voiceSettings.voiceIdRequired": "Nhập ID giọng nói.",
   "warningMessage.timeoutExceeded": "Kết quả không được hiển thị do hết thời gian chờ. Vui lòng tham khảo nhật ký để thu thập kết quả đầy đủ."
 }

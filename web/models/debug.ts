@@ -92,6 +92,7 @@ export type SpeechToTextConfig = {
 export type TextToSpeechConfig = {
   enabled: boolean
   voice?: string
+  customVoice?: boolean
   language?: string
   autoPlay?: TtsAutoPlay
 }

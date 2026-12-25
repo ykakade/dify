@@ -2690,10 +2690,19 @@ export type AppSuggestedQuestionsPayload = {
 
 export type AppTextToSpeechPayload = {
   autoPlay?: 'disabled' | 'enabled'
+  customVoice?: boolean
   enabled?: boolean | null
   language?: string
   voice?: string
-  [key: string]: AppConfigJsonValue | 'disabled' | 'enabled' | boolean | null | string | undefined
+  [key: string]:
+    | AppConfigJsonValue
+    | 'disabled'
+    | 'enabled'
+    | boolean
+    | boolean
+    | null
+    | string
+    | undefined
 }
 
 export type AppUserInputFormPayload =
@@ -3518,6 +3527,7 @@ export type AppSuggestedQuestionsAfterAnswerResponse = {
 
 export type AppTextToSpeechResponse = {
   autoPlay?: 'disabled' | 'enabled'
+  customVoice?: boolean
   enabled: boolean
   language?: string
   voice?: string
@@ -4106,6 +4116,7 @@ export type WorkflowSuggestedQuestionsAfterAnswerPayload = {
 
 export type WorkflowTextToSpeechPayload = {
   autoPlay?: 'disabled' | 'enabled' | null
+  customVoice?: boolean | null
   enabled?: boolean | null
   language?: string | null
   voice?: string | null
@@ -4848,6 +4859,7 @@ export type AgentSuggestedQuestionsAfterAnswerFeatureConfig = {
 
 export type AgentTextToSpeechFeatureConfig = {
   autoPlay?: 'disabled' | 'enabled' | null
+  customVoice?: boolean | null
   enabled?: boolean
   language?: string | null
   voice?: string | null

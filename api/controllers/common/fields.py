@@ -32,6 +32,7 @@ TextToSpeechObject = Annotated[
                 "voice": {"type": "string"},
                 "language": {"type": "string"},
                 "autoPlay": {"type": "string"},
+                "customVoice": {"type": "boolean"},
             },
         }
     ),

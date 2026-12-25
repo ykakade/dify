@@ -39,6 +39,7 @@ class AppTextToSpeechResponse(TypedDict):
     voice: NotRequired[str]
     language: NotRequired[str]
     autoPlay: NotRequired[Literal["enabled", "disabled"]]
+    customVoice: NotRequired[bool]
 
 
 class AppEmbeddingModelResponse(TypedDict):

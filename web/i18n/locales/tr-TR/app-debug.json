@@ -234,9 +234,15 @@
   "voice.voiceSettings.autoPlay": "Otomatik Oynatma",
   "voice.voiceSettings.autoPlayDisabled": "Kapalı",
   "voice.voiceSettings.autoPlayEnabled": "Açık",
+  "voice.voiceSettings.customVoice": "Özel ses",
   "voice.voiceSettings.language": "Dil",
   "voice.voiceSettings.resolutionTooltip": "Metinden sese ses destek dili.",
   "voice.voiceSettings.title": "Ses Ayarları",
+  "voice.voiceSettings.verifyVoice": "Doğrula ve kullan",
   "voice.voiceSettings.voice": "Ses",
+  "voice.voiceSettings.voiceId": "Ses kimliği",
+  "voice.voiceSettings.voiceIdDescription": "TTS modelinizin kullanabileceği bir sesin, örneğin klonlanmış bir sesin kimliğini girin. Doğrulama kısa bir örnek oluşturur.",
+  "voice.voiceSettings.voiceIdRejected": "TTS modeli bu ses kimliğiyle konuşma oluşturamadı. Kimliği ve modeli kontrol edip yeniden deneyin.",
+  "voice.voiceSettings.voiceIdRequired": "Bir ses kimliği girin.",
   "warningMessage.timeoutExceeded": "Zaman aşımı nedeniyle sonuçlar görüntülenmez. Tam sonuçları almak için lütfen günlüklere bakın."
 }

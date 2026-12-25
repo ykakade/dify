@@ -16,6 +16,8 @@ class TextToSpeechConfigManager:
                 raise ValueError(f"{key} in text_to_speech must be of string type")
         if "autoPlay" in feature and feature["autoPlay"] not in ("enabled", "disabled"):
             raise ValueError("autoPlay in text_to_speech must be enabled or disabled")
+        if "customVoice" in feature and not isinstance(feature["customVoice"], bool):
+            raise ValueError("customVoice in text_to_speech must be of boolean type")
 
     @classmethod
     def convert(cls, config: dict[str, Any]):
@@ -55,6 +57,8 @@ class TextToSpeechConfigManager:
             config["text_to_speech"]["enabled"] = False
             config["text_to_speech"]["voice"] = ""
             config["text_to_speech"]["language"] = ""
+            # The marker describes the voice, which is now blank.
+            config["text_to_speech"].pop("customVoice", None)
 
         if not isinstance(config["text_to_speech"]["enabled"], bool):
             raise ValueError("enabled in text_to_speech must be of boolean type")

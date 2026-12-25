@@ -234,9 +234,15 @@
   "voice.voiceSettings.autoPlay": "Automatyczne odtwarzanie",
   "voice.voiceSettings.autoPlayDisabled": "zamknięcie",
   "voice.voiceSettings.autoPlayEnabled": "włączyć coś",
+  "voice.voiceSettings.customVoice": "Głos niestandardowy",
   "voice.voiceSettings.language": "Język",
   "voice.voiceSettings.resolutionTooltip": "Wsparcie językowe głosu tekstu na mowę.",
   "voice.voiceSettings.title": "Ustawienia Głosu",
+  "voice.voiceSettings.verifyVoice": "Zweryfikuj i użyj",
   "voice.voiceSettings.voice": "Głos",
+  "voice.voiceSettings.voiceId": "ID głosu",
+  "voice.voiceSettings.voiceIdDescription": "Wpisz ID głosu, którego może użyć Twój model TTS, na przykład głosu sklonowanego. Weryfikacja generuje krótką próbkę.",
+  "voice.voiceSettings.voiceIdRejected": "Model TTS nie mógł wygenerować mowy z tym ID głosu. Sprawdź ID i model, a następnie spróbuj ponownie.",
+  "voice.voiceSettings.voiceIdRequired": "Wpisz ID głosu.",
   "warningMessage.timeoutExceeded": "Wyniki nie są wyświetlane z powodu przekroczenia limitu czasu. Zapoznaj się z dziennikami, aby zebrać pełne wyniki."
 }

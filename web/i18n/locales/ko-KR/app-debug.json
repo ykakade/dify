@@ -234,9 +234,15 @@
   "voice.voiceSettings.autoPlay": "자동 재생",
   "voice.voiceSettings.autoPlayDisabled": "폐쇄",
   "voice.voiceSettings.autoPlayEnabled": "켜다",
+  "voice.voiceSettings.customVoice": "사용자 지정 음성",
   "voice.voiceSettings.language": "언어",
   "voice.voiceSettings.resolutionTooltip": "텍스트 읽기 음성 언어를 지원합니다.",
   "voice.voiceSettings.title": "음성 설정",
+  "voice.voiceSettings.verifyVoice": "확인 후 사용",
   "voice.voiceSettings.voice": "음성",
+  "voice.voiceSettings.voiceId": "음성 ID",
+  "voice.voiceSettings.voiceIdDescription": "복제된 음성처럼 TTS 모델에서 사용할 수 있는 음성의 ID를 입력하세요. 확인할 때 짧은 샘플을 생성합니다.",
+  "voice.voiceSettings.voiceIdRejected": "TTS 모델이 이 음성 ID로 음성을 생성하지 못했습니다. ID와 모델을 확인한 후 다시 시도하세요.",
+  "voice.voiceSettings.voiceIdRequired": "음성 ID를 입력하세요.",
   "warningMessage.timeoutExceeded": "시간 초과로 인해 결과가 표시되지 않습니다. 전체 결과를 수집하려면 로그를 참조하십시오."
 }

@@ -253,6 +253,7 @@ export type ModelConfig = {
   text_to_speech: {
     enabled: boolean
     voice?: string
+    customVoice?: boolean
     language?: string
     autoPlay?: TtsAutoPlay
   }

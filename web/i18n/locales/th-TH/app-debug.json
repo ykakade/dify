@@ -234,9 +234,15 @@
   "voice.voiceSettings.autoPlay": "เล่นอัตโนมัติ",
   "voice.voiceSettings.autoPlayDisabled": "ไป",
   "voice.voiceSettings.autoPlayEnabled": "บน",
+  "voice.voiceSettings.customVoice": "เสียงที่กำหนดเอง",
   "voice.voiceSettings.language": "ภาษา",
   "voice.voiceSettings.resolutionTooltip": "ภาษาสนับสนุนเสียงแปลงข้อความเป็นคําพูด。",
   "voice.voiceSettings.title": "การตั้งค่าเสียง",
+  "voice.voiceSettings.verifyVoice": "ตรวจสอบและใช้",
   "voice.voiceSettings.voice": "เสียง",
+  "voice.voiceSettings.voiceId": "ID เสียง",
+  "voice.voiceSettings.voiceIdDescription": "ป้อน ID ของเสียงที่โมเดล TTS ของคุณใช้ได้ เช่น เสียงที่โคลนไว้ การตรวจสอบจะสร้างตัวอย่างสั้นๆ",
+  "voice.voiceSettings.voiceIdRejected": "โมเดล TTS ไม่สามารถสร้างเสียงพูดด้วย ID เสียงนี้ได้ ตรวจสอบ ID และโมเดล แล้วลองอีกครั้ง",
+  "voice.voiceSettings.voiceIdRequired": "ป้อน ID เสียง",
   "warningMessage.timeoutExceeded": "ผลลัพธ์จะไม่แสดงเนื่องจากหมดเวลา โปรดดูบันทึกเพื่อรวบรวมผลลัพธ์ที่สมบูรณ์"
 }

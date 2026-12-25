@@ -234,9 +234,15 @@
   "voice.voiceSettings.autoPlay": "پخش خودکار",
   "voice.voiceSettings.autoPlayDisabled": "خاموش",
   "voice.voiceSettings.autoPlayEnabled": "در",
+  "voice.voiceSettings.customVoice": "صدای سفارشی",
   "voice.voiceSettings.language": "زبان",
   "voice.voiceSettings.resolutionTooltip": "زبان پشتیبانی از صدای متن به گفتار。",
   "voice.voiceSettings.title": "تنظیمات صدا",
+  "voice.voiceSettings.verifyVoice": "بررسی و استفاده",
   "voice.voiceSettings.voice": "صوتی",
+  "voice.voiceSettings.voiceId": "شناسه صدا",
+  "voice.voiceSettings.voiceIdDescription": "شناسه صدایی را وارد کنید که مدل TTS شما می‌تواند از آن استفاده کند، مانند صدای شبیه‌سازی‌شده. بررسی یک نمونه کوتاه تولید می‌کند.",
+  "voice.voiceSettings.voiceIdRejected": "مدل TTS نتوانست با این شناسه صدا گفتار تولید کند. شناسه و مدل را بررسی کنید و دوباره تلاش کنید.",
+  "voice.voiceSettings.voiceIdRequired": "شناسه صدا را وارد کنید.",
   "warningMessage.timeoutExceeded": "نتایج به دلیل مهلت زمانی نمایش داده نمی شوند. لطفا برای جمع آوری نتایج کامل به گزارش ها مراجعه کنید."
 }

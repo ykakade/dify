@@ -234,9 +234,15 @@
   "voice.voiceSettings.autoPlay": "自动播放",
   "voice.voiceSettings.autoPlayDisabled": "关闭",
   "voice.voiceSettings.autoPlayEnabled": "开启",
+  "voice.voiceSettings.customVoice": "自定义音色",
   "voice.voiceSettings.language": "语言",
   "voice.voiceSettings.resolutionTooltip": "文本转语音音色支持语言。",
   "voice.voiceSettings.title": "音色设置",
+  "voice.voiceSettings.verifyVoice": "验证并使用",
   "voice.voiceSettings.voice": "音色",
+  "voice.voiceSettings.voiceId": "音色 ID",
+  "voice.voiceSettings.voiceIdDescription": "输入 TTS 模型可用的音色 ID，例如复刻的音色。验证时会生成一段简短的示例语音。",
+  "voice.voiceSettings.voiceIdRejected": "TTS 模型无法使用此音色 ID 生成语音。请检查 ID 和模型后重试。",
+  "voice.voiceSettings.voiceIdRequired": "请输入音色 ID。",
   "warningMessage.timeoutExceeded": "由于超时，结果未显示。请参考日志获取完整结果。"
 }

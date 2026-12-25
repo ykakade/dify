@@ -241,6 +241,7 @@ class EasyUIBasedGenerateTaskPipeline(BasedGenerateTaskPipeline[EasyUIAppGenerat
                 text_to_speech_dict.get("voice", ""),
                 text_to_speech_dict.get("language", None),
                 get_credit_usage_app_type(self._app_config.app_mode),
+                custom_voice=text_to_speech_dict.get("customVoice") is True,
             )
         try:
             for response in self._process_stream_response(publisher=publisher):

@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import time
 from types import SimpleNamespace
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, create_autospec
 
 import pytest
 from sqlalchemy import select
@@ -52,7 +52,7 @@ from core.app.entities.task_entities import (
     WorkflowFinishStreamResponse,
     WorkflowStartStreamResponse,
 )
-from core.base.tts.app_generator_tts_publisher import AudioTrunk
+from core.base.tts.app_generator_tts_publisher import AppGeneratorTTSPublisher, AudioTrunk
 from core.workflow.system_variables import build_system_variables, system_variables_to_mapping
 from extensions.ext_redis import RedisClientWrapper
 from graphon.entities import WorkflowStartReason
@@ -715,6 +715,27 @@ class TestGenerateTaskPipelineCoreCases:
 
             responses = list(pipeline._wrapper_process_stream_response())
             assert responses == [PingStreamResponse(task_id="task")]
+
+        @pytest.mark.parametrize(
+            ("marker", "custom_voice"), [({}, False), ({"customVoice": False}, False), ({"customVoice": True}, True)]
+        )
+        def test_custom_voice_marker_reaches_the_tts_publisher(
+            self, monkeypatch: pytest.MonkeyPatch, marker: dict[str, bool], custom_voice: bool
+        ) -> None:
+            pipeline = _make_pipeline()
+            pipeline._base_task_pipeline.stream = True
+            pipeline._workflow_features_dict = {
+                "text_to_speech": {"enabled": True, "autoPlay": "enabled", "voice": "v", "language": "en", **marker}
+            }
+            monkeypatch.setattr(pipeline, "_process_stream_response", lambda **_kwargs: iter([]))
+            publisher = create_autospec(AppGeneratorTTSPublisher)
+            publisher.return_value.check_and_get_audio.return_value = AudioTrunk(status="finish", audio="")
+            monkeypatch.setattr("core.app.apps.workflow.generate_task_pipeline.AppGeneratorTTSPublisher", publisher)
+
+            list(pipeline._wrapper_process_stream_response())
+
+            assert publisher.call_args.args[:3] == ("tenant", "v", "en")
+            assert publisher.call_args.kwargs["custom_voice"] is custom_voice
 
         def test_wrapper_process_stream_response_uses_a_blocking_terminal_read(self, monkeypatch: pytest.MonkeyPatch):
             pipeline = _make_pipeline()

@@ -1272,6 +1272,7 @@ export type AgentSuggestedQuestionsAfterAnswerFeatureConfig = {
 
 export type AgentTextToSpeechFeatureConfig = {
   autoPlay?: 'disabled' | 'enabled' | null
+  customVoice?: boolean | null
   enabled?: boolean
   language?: string | null
   voice?: string | null
@@ -1675,6 +1676,7 @@ export type AppSuggestedQuestionsAfterAnswerResponse = {
 
 export type AppTextToSpeechResponse = {
   autoPlay?: 'disabled' | 'enabled'
+  customVoice?: boolean
   enabled: boolean
   language?: string
   voice?: string

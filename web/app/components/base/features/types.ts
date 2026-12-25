@@ -16,9 +16,11 @@ export type SuggestedQuestionsAfterAnswer = EnabledOrDisabled & {
   prompt?: string
 }
 
-type TextToSpeech = EnabledOrDisabled & {
+export type TextToSpeech = EnabledOrDisabled & {
   language?: string
   voice?: string
+  /** `voice` is an ID the user entered; the TTS model need not list it. */
+  customVoice?: boolean
   autoPlay?: TtsAutoPlay
 }
 

@@ -234,9 +234,15 @@
   "voice.voiceSettings.autoPlay": "Automatische Wiedergabe",
   "voice.voiceSettings.autoPlayDisabled": "Aus",
   "voice.voiceSettings.autoPlayEnabled": "Auf",
+  "voice.voiceSettings.customVoice": "Benutzerdefinierte Stimme",
   "voice.voiceSettings.language": "Sprache",
   "voice.voiceSettings.resolutionTooltip": "Text-zu-Sprache unterstützte Sprache.",
   "voice.voiceSettings.title": "Stimmeinstellungen",
+  "voice.voiceSettings.verifyVoice": "Prüfen und verwenden",
   "voice.voiceSettings.voice": "Stimme",
+  "voice.voiceSettings.voiceId": "Stimmen-ID",
+  "voice.voiceSettings.voiceIdDescription": "Geben Sie die ID einer Stimme ein, die Ihr TTS-Modell verwenden kann, z. B. einer geklonten Stimme. Bei der Prüfung wird ein kurzes Beispiel erzeugt.",
+  "voice.voiceSettings.voiceIdRejected": "Das TTS-Modell konnte mit dieser Stimmen-ID keine Sprache erzeugen. Prüfen Sie die ID und das Modell und versuchen Sie es erneut.",
+  "voice.voiceSettings.voiceIdRequired": "Geben Sie eine Stimmen-ID ein.",
   "warningMessage.timeoutExceeded": "Die Ergebnisse werden aufgrund einer Zeitüberschreitung nicht angezeigt. Bitte beziehen Sie sich auf die Protokolle, um die vollständigen Ergebnisse zu erhalten."
 }

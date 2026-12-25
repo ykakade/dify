@@ -209,6 +209,7 @@ export const toFeaturesData = (features: Record<string, unknown>): FeaturesData 
       enabled: getBoolean(textToSpeech, 'enabled'),
       language: getString(textToSpeech, 'language'),
       voice: getString(textToSpeech, 'voice'),
+      customVoice: getBoolean(textToSpeech, 'customVoice'),
       autoPlay: isOneOf(TtsAutoPlay, autoPlay) ? autoPlay : undefined,
     },
     speech2text: toToggle(getRecord(features, 'speech_to_text')),

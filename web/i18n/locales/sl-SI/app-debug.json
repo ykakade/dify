@@ -234,9 +234,15 @@
   "voice.voiceSettings.autoPlay": "Samodejno predvajanje",
   "voice.voiceSettings.autoPlayDisabled": "Off",
   "voice.voiceSettings.autoPlayEnabled": "Na",
+  "voice.voiceSettings.customVoice": "Glas po meri",
   "voice.voiceSettings.language": "Jezik",
   "voice.voiceSettings.resolutionTooltip": "Jezik glasovne podpore za pretvorbo besedila v govor。",
   "voice.voiceSettings.title": "Glasovne nastavitve",
+  "voice.voiceSettings.verifyVoice": "Preveri in uporabi",
   "voice.voiceSettings.voice": "Glas",
+  "voice.voiceSettings.voiceId": "ID glasu",
+  "voice.voiceSettings.voiceIdDescription": "Vnesite ID glasu, ki ga lahko uporabi vaš model TTS, na primer kloniranega glasu. Preverjanje ustvari kratek vzorec.",
+  "voice.voiceSettings.voiceIdRejected": "Model TTS s tem ID-jem glasu ni mogel ustvariti govora. Preverite ID in model ter poskusite znova.",
+  "voice.voiceSettings.voiceIdRequired": "Vnesite ID glasu.",
   "warningMessage.timeoutExceeded": "Rezultati niso prikazani zaradi časovne omejitve. Prosimo, glejte dnevnike, da zberete popolne rezultate."
 }

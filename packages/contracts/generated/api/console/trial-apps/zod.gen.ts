@@ -887,6 +887,7 @@ export const zParameters = z.object({
   system_parameters: zSystemParameters,
   text_to_speech: z.object({
     autoPlay: z.string().optional(),
+    customVoice: z.boolean().optional(),
     enabled: z.boolean().optional(),
     language: z.string().optional(),
     voice: z.string().optional(),
@@ -1457,6 +1458,7 @@ export const zAgentFeatureToggleConfig = z.object({
  */
 export const zAgentTextToSpeechFeatureConfig = z.object({
   autoPlay: z.enum(['disabled', 'enabled']).nullish(),
+  customVoice: z.boolean().nullish(),
   enabled: z.boolean().optional().default(false),
   language: z.string().nullish(),
   voice: z.string().nullish(),

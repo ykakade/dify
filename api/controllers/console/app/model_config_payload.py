@@ -141,6 +141,7 @@ class AppTextToSpeechPayload(TypedDict, extra_items=AppConfigJsonValue):  # type
     voice: NotRequired[str]
     language: NotRequired[str]
     autoPlay: NotRequired[Literal["enabled", "disabled"]]
+    customVoice: NotRequired[bool]
 
 
 class AppModerationContentPayload(TypedDict, extra_items=AppConfigJsonValue):  # type: ignore[call-arg]

@@ -251,7 +251,7 @@ def test_post_preserves_configuration_wire_for_business_validation(model_config_
         suggested_questions_after_answer={"enabled": True},
         more_like_this={"enabled": False},
         speech_to_text={"enabled": True},
-        text_to_speech={"enabled": True, "voice": "alloy", "language": "en-US"},
+        text_to_speech={"enabled": True, "voice": "cloned-voice-id", "language": "en-US", "customVoice": True},
         retriever_resource={"enabled": True},
         sensitive_word_avoidance={
             "enabled": True,
@@ -567,6 +567,7 @@ def test_post_keeps_legacy_tools_readable_across_planning_strategies(
         {"chat_prompt_config": {"prompt": None}},
         {"completion_prompt_config": {"conversation_histories_role": {"user_prefix": "Human"}}},
         {"text_to_speech": {"voice": None}},
+        {"text_to_speech": {"customVoice": None}},
         {"suggested_questions_after_answer": {"model": None}},
         {
             "suggested_questions_after_answer": {
@@ -611,6 +612,7 @@ def test_post_keeps_legacy_tools_readable_across_planning_strategies(
         "chat-prompt-null",
         "completion-assistant-prefix-missing",
         "text-to-speech-voice-null",
+        "text-to-speech-custom-voice-null",
         "suggested-model-null",
         "suggested-completion-params-null",
         "allowed-file-types-null",

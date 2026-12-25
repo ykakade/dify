@@ -76,11 +76,14 @@ const TextToSpeech = ({ disabled, onChange }: Props) => {
                   </div>
                 </div>
                 <div className="h-6.75 w-px rotate-12 bg-divider-subtle"></div>
-                <div className="">
+                <div className="min-w-0">
                   <div className="mb-0.5 system-2xs-medium-uppercase text-text-tertiary">
                     {t(($) => $['voice.voiceSettings.voice'], { ns: 'appDebug' })}
                   </div>
-                  <div className="system-xs-regular text-text-secondary">
+                  <div
+                    className="truncate system-xs-regular text-text-secondary"
+                    title={features.text2speech?.voice}
+                  >
                     {features.text2speech?.voice ||
                       t(($) => $['voice.defaultDisplay'], { ns: 'appDebug' })}
                   </div>

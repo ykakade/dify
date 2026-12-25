@@ -132,7 +132,14 @@ class TestAdditionalFeatureManagers:
             TextToSpeechConfigManager.validate_and_set_defaults({"text_to_speech": "bad"})
         with pytest.raises(ValueError, match="enabled in text_to_speech must be of boolean type"):
             TextToSpeechConfigManager.validate_and_set_defaults({"text_to_speech": {"enabled": "yes"}})
-        for field, value in (("voice", None), ("language", 42), ("autoPlay", "auto"), ("autoPlay", None)):
+        for field, value in (
+            ("voice", None),
+            ("language", 42),
+            ("autoPlay", "auto"),
+            ("autoPlay", None),
+            ("customVoice", "yes"),
+            ("customVoice", None),
+        ):
             with pytest.raises(ValueError, match=f"{field} in text_to_speech"):
                 TextToSpeechConfigManager.validate_and_set_defaults(
                     {"text_to_speech": {"enabled": False, field: value}}
@@ -142,6 +149,16 @@ class TestAdditionalFeatureManagers:
             {"text_to_speech": {"enabled": True, "voice": "v", "language": "en", "autoPlay": "enabled"}}
         )
         assert valid["text_to_speech"]["autoPlay"] == "enabled"
+
+        custom, _ = TextToSpeechConfigManager.validate_and_set_defaults(
+            {"text_to_speech": {"enabled": True, "voice": "cloned-voice-id", "customVoice": True}}
+        )
+        assert custom["text_to_speech"] == {"enabled": True, "voice": "cloned-voice-id", "customVoice": True}
+        # Disabling speech clears the voice, so the marker must not outlive it.
+        disabled, _ = TextToSpeechConfigManager.validate_and_set_defaults(
+            {"text_to_speech": {"enabled": False, "voice": "cloned-voice-id", "customVoice": True}}
+        )
+        assert disabled["text_to_speech"] == {"enabled": False, "voice": "", "language": ""}
 
         result = TextToSpeechConfigManager.convert(
             {"text_to_speech": {"enabled": True, "voice": "v", "language": "en"}}
