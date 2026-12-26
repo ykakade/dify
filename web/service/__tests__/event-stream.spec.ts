@@ -565,6 +565,44 @@ describe('streamGeneratorEvents', () => {
 })
 
 describe('generated client streams', () => {
+  it.each([
+    {
+      data: frame({ event: 'error', message: 'Run failed', code: 'run_failed' }),
+      message: 'Run failed',
+    },
+    { data: 'data: null\n\n', message: 'Invalid response data' },
+  ])('closes the open response after reporting "$message"', async ({ data, message }) => {
+    const cancel = vi.fn()
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(encode(data))
+      },
+      cancel,
+    })
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue(
+          new Response(body, { headers: { 'Content-Type': 'text/event-stream' } }),
+        ),
+    )
+    const onError = vi.fn()
+    const onCompleted = vi.fn()
+
+    void sendCompletionMessage(
+      'app-1',
+      { inputs: {} },
+      { onError, onCompleted, onData: vi.fn(), onMessageReplace: vi.fn() },
+    )
+
+    await vi.waitFor(() => expect(onCompleted).toHaveBeenCalled())
+    await vi.waitFor(() => expect(cancel).toHaveBeenCalledOnce())
+    expect((await getFetchedRequest()).signal.aborted).toBe(true)
+    expect(onCompleted).toHaveBeenCalledExactlyOnceWith(true, message)
+    expect(onError).toHaveBeenCalledOnce()
+  })
+
   it('sends the completion request through the console contract and parses SSE frames', async () => {
     const message = frame({
       event: 'message',
