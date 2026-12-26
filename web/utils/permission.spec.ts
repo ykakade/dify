@@ -6,6 +6,7 @@
 import type { PermissionContext } from './permission'
 import {
   AppACLPermission,
+  canReadLayoutResources,
   DatasetACLPermission,
   getAppACLCapabilities,
   getDatasetACLCapabilities,
@@ -35,6 +36,20 @@ describe('permission', () => {
     it('returns false when the permission key does not exist', () => {
       expect(hasPermission(['workspace.role.manage'], permissionKey)).toBe(false)
     })
+  })
+
+  describe('canReadLayoutResources', () => {
+    it.each([
+      { rbacEnabled: true, canViewLayout: true, expected: true },
+      { rbacEnabled: true, canViewLayout: false, expected: false },
+      { rbacEnabled: false, canViewLayout: true, expected: true },
+      { rbacEnabled: false, canViewLayout: false, expected: true },
+    ])(
+      'returns $expected with RBAC $rbacEnabled and layout permission $canViewLayout',
+      ({ rbacEnabled, canViewLayout, expected }) => {
+        expect(canReadLayoutResources({ rbacEnabled, canViewLayout })).toBe(expected)
+      },
+    )
   })
 
   describe('getAppACLCapabilities', () => {

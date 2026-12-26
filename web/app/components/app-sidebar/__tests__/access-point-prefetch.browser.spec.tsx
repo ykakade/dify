@@ -39,6 +39,51 @@ const fake = setupFakeApi({
 })
 
 it.each([
+  { rbacEnabled: true, reads: 0 },
+  { rbacEnabled: false, reads: 1 },
+])(
+  'prefetches $reads MCP and trigger reads without layout permission when RBAC is $rbacEnabled',
+  async ({ rbacEnabled, reads }) => {
+    const queryClient = createTestQueryClient()
+    const input = { params: { app_id: TEST_APP_ID } }
+    seedAccountProfileQuery(queryClient)
+    seedSystemFeatures(queryClient, {
+      deployment_edition: 'ENTERPRISE',
+      rbac_enabled: rbacEnabled,
+      enable_app_deploy: true,
+    })
+    seedFeatures(queryClient)
+    seedWorkspacePermissionsQuery(queryClient)
+    queryClient.setQueryData(
+      consoleQuery.apps.byAppId.get.queryKey({ input }),
+      createAppDetailFixture({
+        id: TEST_APP_ID,
+        mode: 'workflow',
+        permission_keys: [AppACLPermission.AccessPointView],
+      }),
+    )
+    const { NavigationProvider } = createTestNavigation({ url: `/app/${TEST_APP_ID}/logs` })
+    const screen = await render(
+      <NavigationProvider>
+        <QueryClientTestProvider queryClient={queryClient}>
+          <AppDetailSection />
+        </QueryClientTestProvider>
+      </NavigationProvider>,
+    )
+
+    await userEvent.hover(screen.getByRole('link', { name: 'common.appMenus.accessPoint' }))
+
+    // The environments query belongs to the same prefetch, so the others were started with it.
+    const { listAppEnvironments } = fake.console.enterprise.appDeploy.deploymentService
+    await expect.poll(() => listAppEnvironments.mock.calls).toEqual([[input]])
+    const app = fake.console.apps.byAppId
+    await expect.poll(() => app.server.get.mock.calls).toHaveLength(reads)
+    await expect.poll(() => app.triggers.get.mock.calls).toHaveLength(reads)
+    expect(app.workflows.publish.get).not.toHaveBeenCalled()
+  },
+)
+
+it.each([
   ['CLOUD', false],
   ['COMMUNITY', false],
   ['ENTERPRISE', false],

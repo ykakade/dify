@@ -27,7 +27,7 @@ import { usePrefetchOnIntent } from '@/hooks/use-prefetch-on-intent'
 import { getAccessControlTemplateLanguage } from '@/i18n/language'
 import { consoleQuery } from '@/service/console'
 import { appWorkflowQueryOptions } from '@/service/workflow-queries'
-import { getAppACLCapabilities } from '@/utils/permission'
+import { canReadLayoutResources, getAppACLCapabilities } from '@/utils/permission'
 import { AppInfoView } from './app-info'
 import { AppInfoHeader } from './app-info/app-info-header'
 import { getAppModeLabel } from './app-info/app-mode-labels'
@@ -277,13 +277,19 @@ function AppDetailContent({ appId, expand }: { appId: string; expand: boolean })
           (systemFeatures.rbac_enabled ||
             (workspaceSummary !== undefined &&
               ['owner', 'admin', 'editor'].includes(workspaceSummary.role)))
+        const canReadServerAndTriggers = canReadLayoutResources({
+          canViewLayout: appACLCapabilities.canViewLayout,
+          rbacEnabled: systemFeatures.rbac_enabled,
+        })
         return [
-          consoleQuery.apps.byAppId.server.get.queryOptions({ input }),
+          ...(canReadServerAndTriggers
+            ? [consoleQuery.apps.byAppId.server.get.queryOptions({ input })]
+            : []),
           ...(isWorkflowApp && permissionContext.appDeployEnabled
             ? [deploymentService.listAppEnvironments.queryOptions({ input })]
             : []),
           ...(isWorkflowApp && canReadWorkflow ? [appWorkflowQueryOptions(resolvedAppId)] : []),
-          ...(appDetail.mode === 'workflow'
+          ...(appDetail.mode === 'workflow' && canReadServerAndTriggers
             ? [consoleQuery.apps.byAppId.triggers.get.queryOptions({ input })]
             : []),
         ]

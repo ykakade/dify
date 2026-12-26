@@ -13,9 +13,11 @@ import { systemFeaturesQueryOptions } from '@/features/system-features/client'
 import { consoleQuery } from '@/service/console'
 import { getHttpErrorStatus } from '@/service/http-error'
 import { appWorkflowQueryOptions } from '@/service/workflow-queries'
+import { canReadLayoutResources } from '@/utils/permission'
 import { useAccessPointActions } from '../shared/use-access-point-actions'
 import { getPublishedWorkflowState, isAdvancedApp } from '../shared/utils'
 import { MCPAccessPointCard } from './mcp-card'
+import { RestrictedAccessPointCard } from './restricted-card'
 import { ServiceApiAccessPointCard } from './service-api-card'
 import { TriggerAccessPointCard } from './trigger-card'
 import { WebAppAccessPointCard } from './web-app-card'
@@ -37,7 +39,7 @@ export function BuiltInAccessPoints({
   canReleaseAndVersion,
   highlightedAccessPoint,
 }: BuiltInAccessPointsProps) {
-  const { t } = useTranslation(['common', 'deployments'])
+  const { t } = useTranslation(['common', 'deployments', 'navigation', 'tools'])
   const docLink = useDocLink()
   const { data: appInfo } = useSuspenseQuery(
     consoleQuery.apps.byAppId.get.queryOptions({ input: { params: { app_id: appId } } }),
@@ -49,6 +51,10 @@ export function BuiltInAccessPoints({
     canViewLayout &&
     (systemFeatures.rbac_enabled ||
       (!workspaceLoading && ['owner', 'admin', 'editor'].includes(workspace.role)))
+  const canReadServerAndTriggers = canReadLayoutResources({
+    canViewLayout,
+    rbacEnabled: systemFeatures.rbac_enabled,
+  })
   const shouldFetchWorkflow = Boolean(appInfo && isAdvancedApp(appInfo) && canReadWorkflow)
   const {
     data: workflow,
@@ -65,9 +71,10 @@ export function BuiltInAccessPoints({
   const useWorkflowSummary = Boolean(appInfo && isAdvancedApp(appInfo) && !canReadWorkflow)
   const needsPublishedTriggers =
     useWorkflowSummary && appInfo?.mode === 'workflow' && Boolean(appInfo.workflow?.id)
+  const shouldFetchTriggers = needsPublishedTriggers && canReadServerAndTriggers
   const triggersQuery = useQuery(
     consoleQuery.apps.byAppId.triggers.get.queryOptions({
-      input: needsPublishedTriggers ? { params: { app_id: appId } } : skipToken,
+      input: shouldFetchTriggers ? { params: { app_id: appId } } : skipToken,
       retry: false,
     }),
   )
@@ -78,15 +85,18 @@ export function BuiltInAccessPoints({
   const workflowState = getPublishedWorkflowState(appInfo, workflow)
   const isUnpublished = useWorkflowSummary ? !appInfo.workflow?.id : workflowState.isUnpublished
   const hasTriggerNode = useWorkflowSummary
-    ? needsPublishedTriggers && Boolean(triggersQuery.data?.data.length)
+    ? shouldFetchTriggers && Boolean(triggersQuery.data?.data.length)
     : workflowState.hasTriggerNode
   const builtInLoading =
     workflowState.requiresPublishedWorkflow &&
     (workspaceLoading ||
       (shouldFetchWorkflow && workflowLoading) ||
-      (needsPublishedTriggers && triggersQuery.isPending))
-  const builtInError =
-    (shouldFetchWorkflow && workflowError) || (needsPublishedTriggers && triggersQuery.isError)
+      (shouldFetchTriggers && triggersQuery.isPending))
+  // A trigger-only workflow cannot serve the Web App or API, so a workflow whose triggers are unknown
+  // stays unavailable instead of being reported as in service.
+  const triggersUnknown =
+    needsPublishedTriggers && (!canReadServerAndTriggers || triggersQuery.isError)
+  const builtInError = (shouldFetchWorkflow && workflowError) || triggersUnknown
   const appCardsUnavailable =
     workflowState.requiresPublishedWorkflow && (builtInError || isUnpublished || hasTriggerNode)
   const appCardAvailability = builtInLoading
@@ -160,21 +170,40 @@ export function BuiltInAccessPoints({
           canManage={canManageAccessPoint}
           highlighted={highlightedAccessPoint === 'serviceApi'}
         />
-        <MCPAccessPointCard
-          appInfo={appInfo}
-          canManageAccessPoint={canManageAccessPoint}
-          workflow={workflow}
-          availability={mcpAvailability}
-          highlighted={highlightedAccessPoint === 'mcp'}
-        />
-        {workflowState.isWorkflowApp && (
-          <TriggerAccessPointCard
+        {canReadServerAndTriggers ? (
+          <MCPAccessPointCard
             appInfo={appInfo}
-            availability={triggerAvailability}
             canManageAccessPoint={canManageAccessPoint}
-            highlighted={highlightedAccessPoint === 'trigger'}
+            workflow={workflow}
+            availability={mcpAvailability}
+            highlighted={highlightedAccessPoint === 'mcp'}
+          />
+        ) : (
+          <RestrictedAccessPointCard
+            title={t(($) => $['mcp.server.title'], { ns: 'tools' })}
+            description={t(($) => $['studio.accessPoint.mcpDescription'], { ns: 'deployments' })}
+            icon="i-custom-vender-integrations-mcp"
+            highlighted={highlightedAccessPoint === 'mcp'}
           />
         )}
+        {workflowState.isWorkflowApp &&
+          (canReadServerAndTriggers ? (
+            <TriggerAccessPointCard
+              appInfo={appInfo}
+              availability={triggerAvailability}
+              canManageAccessPoint={canManageAccessPoint}
+              highlighted={highlightedAccessPoint === 'trigger'}
+            />
+          ) : (
+            <RestrictedAccessPointCard
+              title={t(($) => $['settings.trigger'], { ns: 'navigation' })}
+              description={t(($) => $['studio.accessPoint.triggerDescription'], {
+                ns: 'deployments',
+              })}
+              icon="i-custom-vender-integrations-trigger"
+              highlighted={highlightedAccessPoint === 'trigger'}
+            />
+          ))}
       </div>
 
       {hasTriggerNode && (

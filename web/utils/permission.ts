@@ -120,6 +120,21 @@ const hasResourcePermission = (
   hasMaintainerPermissions: boolean,
 ) => hasMaintainerPermissions || hasPermission(permissionKeys, permissionKey)
 
+/**
+ * Whether the console API lets the viewer read app resources guarded by the layout permission,
+ * such as the MCP server configuration and the published triggers.
+ *
+ * The API checks that permission only when RBAC is enabled. Without RBAC any workspace member may
+ * read these resources, even though `canViewLayout` is false for members who cannot edit the app.
+ */
+export const canReadLayoutResources = ({
+  canViewLayout,
+  rbacEnabled,
+}: {
+  canViewLayout: boolean
+  rbacEnabled: boolean
+}) => !rbacEnabled || canViewLayout
+
 export const getAppACLCapabilities = (
   resource: PermissionResource | null | undefined,
   context: PermissionContext,

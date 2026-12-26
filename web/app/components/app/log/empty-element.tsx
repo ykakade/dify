@@ -6,7 +6,7 @@ import { LogEmptyState } from '@/features/logs/log-empty-state'
 import { systemFeaturesQueryOptions } from '@/features/system-features/client'
 import { AccessMode } from '@/models/access-control'
 import { consoleQuery } from '@/service/console'
-import { getAppACLCapabilities } from '@/utils/permission'
+import { canReadLayoutResources, getAppACLCapabilities } from '@/utils/permission'
 import { getBuiltInAccessUrls, isAdvancedApp } from '../access-point/shared/utils'
 
 const EmptyElement = ({ appDetail }: { appDetail: AppDetailWithSite }) => {
@@ -22,7 +22,10 @@ const EmptyElement = ({ appDetail }: { appDetail: AppDetailWithSite }) => {
       : undefined
   const { mode } = appDetail
   const isWorkflow = mode === 'workflow'
-  const canReadTriggers = !systemFeatures.rbac_enabled || canViewLayout
+  const canReadTriggers = canReadLayoutResources({
+    canViewLayout,
+    rbacEnabled: systemFeatures.rbac_enabled,
+  })
   const triggers = useQuery(
     consoleQuery.apps.byAppId.triggers.get.queryOptions({
       input:

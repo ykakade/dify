@@ -26,6 +26,7 @@ vi.mock('@/app/components/app/overview/embedded', () => ({ EmbeddedDialogContent
 
 const inService = 'agentV2.agentDetail.access.status.inService'
 const unavailable = 'deployments.health.ENVIRONMENT_STATUS_FAILED'
+const restricted = 'app.noAccessResourcePermission'
 const unpublishedTitle = 'deployments.studio.accessPoint.noPublishedTitle'
 const publishedPath = '/apps/app-1/workflows/publish'
 
@@ -35,6 +36,15 @@ const getApiCard = () =>
   screen.getByRole('region', { name: 'agentV2.agentDetail.access.serviceApi.title' })
 const getMcpCard = () => screen.getByRole('region', { name: 'tools.mcp.server.title' })
 const getTriggerCard = () => screen.getByRole('region', { name: 'navigation.settings.trigger' })
+
+const forbidden = () =>
+  Response.json(
+    {
+      code: 'forbidden',
+      message: "You don't have the permission to access the requested resource.",
+    },
+    { status: 403 },
+  )
 
 const publishedWorkflow: WorkflowResponse = {
   id: 'published-workflow',
@@ -86,17 +96,10 @@ function renderAccessPoints({
     }
     if (request.method !== 'GET') throw new Error(`Unexpected mutation: ${request.method} ${path}`)
     paths.push(path)
-    if (path === publishedPath) {
-      return role === 'normal' && !rbacEnabled
-        ? Response.json(
-            {
-              code: 'forbidden',
-              message: "You don't have the permission to access the requested resource.",
-            },
-            { status: 403 },
-          )
-        : Response.json(workflow)
-    }
+    // With RBAC enabled the API guards all three resources with the app view-layout permission.
+    if (rbacEnabled && !canViewLayout) return forbidden()
+    if (path === publishedPath)
+      return role === 'normal' && !rbacEnabled ? forbidden() : Response.json(workflow)
     if (path === '/apps/app-1/server')
       return Response.json({ id: 'server-1', server_code: 'server-code', status: 'active' })
     if (path === '/apps/app-1/triggers') return triggerResponse ?? Response.json({ data: triggers })
@@ -228,6 +231,44 @@ it('honors RBAC layout access even for a Normal workspace member', async () => {
   await waitFor(() => expect(within(getMcpCard()).getByText(inService)).toBeInTheDocument())
   expect(paths.filter((path) => path === publishedPath)).toHaveLength(1)
   expect(toast.error).not.toHaveBeenCalled()
+})
+
+it.each(['chat', 'advanced-chat', 'workflow'] as const)(
+  'explains restricted %s access points without requesting them when RBAC denies layout access',
+  async (mode) => {
+    const paths = renderAccessPoints({ mode, rbacEnabled: true, canViewLayout: false })
+
+    expect(within(getMcpCard()).getByText(restricted)).toBeInTheDocument()
+    expect(within(getMcpCard()).queryByRole('button')).not.toBeInTheDocument()
+    expect(within(getMcpCard()).queryByRole('switch')).not.toBeInTheDocument()
+    expect(getMcpCard()).not.toHaveAttribute('aria-busy')
+    expect(
+      screen
+        .queryAllByRole('region', { name: 'navigation.settings.trigger' })
+        .map((card) => within(card).queryByText(restricted) !== null),
+    ).toEqual(mode === 'workflow' ? [true] : [])
+    expect(screen.queryByText(unpublishedTitle)).not.toBeInTheDocument()
+
+    // A trigger-only workflow cannot be ruled out, so its Web App and API are not shown in service.
+    const appCardLabel = mode === 'workflow' ? unavailable : inService
+    for (const card of [getWebCard(), getApiCard()]) {
+      expect(card).not.toHaveAttribute('aria-busy')
+      expect(within(card).getAllByText(appCardLabel).length).toBeGreaterThan(0)
+    }
+
+    // Let any request started by the render settle before checking that none was sent.
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(paths).toEqual([])
+    expect(toast.error).not.toHaveBeenCalled()
+  },
+)
+
+it('still reports an unpublished workflow when RBAC denies layout access', () => {
+  renderAccessPoints({ published: false, rbacEnabled: true, canViewLayout: false })
+
+  expect(screen.getByText(unpublishedTitle)).toBeInTheDocument()
+  expect(within(getMcpCard()).getByText(restricted)).toBeInTheDocument()
+  expect(within(getTriggerCard()).getByText(restricted)).toBeInTheDocument()
 })
 
 it('keeps Owner MCP unavailable when the published graph has no Start node', async () => {
