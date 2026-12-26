@@ -52,14 +52,24 @@ export const useWorkflowHistory = () => {
     return () => setRedoCallbacks((prev) => prev.filter((cb) => cb !== callback))
   }
 
+  /** Returns false when there is no step to undo. The current snapshot must not be applied then. */
   const undo = () => {
-    workflowHistoryStore.temporal.getState().undo()
+    const { pastStates, undo: undoSnapshot } = workflowHistoryStore.temporal.getState()
+    if (pastStates.length === 0) return false
+
+    undoSnapshot()
     undoCallbacks.forEach((callback) => callback())
+    return true
   }
 
+  /** Returns false when there is no step to redo. The current snapshot must not be applied then. */
   const redo = useCallback(() => {
-    workflowHistoryStore.temporal.getState().redo()
+    const { futureStates, redo: redoSnapshot } = workflowHistoryStore.temporal.getState()
+    if (futureStates.length === 0) return false
+
+    redoSnapshot()
     redoCallbacks.forEach((callback) => callback())
+    return true
   }, [redoCallbacks, workflowHistoryStore.temporal])
 
   // Some events may be triggered multiple times in a short period of time.

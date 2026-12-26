@@ -51,19 +51,27 @@ it('coalesces saves across rerenders and supports undo, redo and callback remova
     expect(saved.nodes[0]?.data).toMatchObject({ title: 'Updated', selected: false })
     expect(saved.edges).toEqual([expect.objectContaining({ id: 'connection', selected: false })])
 
-    act(() => result.current.undo())
+    act(() => {
+      result.current.undo()
+    })
     expect(result.current.store.getState().nodes[0]?.data.title).toBe('Start')
     expect(onUndo).toHaveBeenCalledTimes(1)
-    act(() => result.current.redo())
+    act(() => {
+      result.current.redo()
+    })
     expect(result.current.store.getState()).toEqual(saved)
     expect(onRedo).toHaveBeenCalledTimes(1)
     act(() => {
       unsubscribeUndo()
       unsubscribeRedo()
     })
-    act(() => result.current.undo())
+    act(() => {
+      result.current.undo()
+    })
     expect(result.current.store.getState().nodes[0]?.data.title).toBe('Start')
-    act(() => result.current.redo())
+    act(() => {
+      result.current.redo()
+    })
     expect(result.current.store.getState()).toEqual(saved)
     expect(onUndo).toHaveBeenCalledTimes(1)
     expect(onRedo).toHaveBeenCalledTimes(1)
@@ -71,4 +79,23 @@ it('coalesces saves across rerenders and supports undo, redo and callback remova
     vi.clearAllTimers()
     vi.useRealTimers()
   }
+})
+
+it('reports a missing step without notifying listeners', () => {
+  const { result } = renderWorkflowFlowHook(() => useWorkflowHistory(), {
+    nodes,
+    edges,
+    historyStore: { nodes, edges },
+  })
+  const listener = vi.fn()
+  act(() => {
+    result.current.onUndo(listener)
+    result.current.onRedo(listener)
+  })
+  let applied: boolean[] = []
+  act(() => {
+    applied = [result.current.undo(), result.current.redo()]
+  })
+  expect(applied).toEqual([false, false])
+  expect(listener).not.toHaveBeenCalled()
 })

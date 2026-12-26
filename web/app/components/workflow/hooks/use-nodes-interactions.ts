@@ -2232,9 +2232,9 @@ export const useNodesInteractions = () => {
   const handleHistoryBack = () => {
     if (getNodesReadOnly() || getWorkflowReadOnly()) return
 
-    undo()
+    if (!undo()) return
+
     const { edges, nodes } = workflowHistoryStore.getState()
-    if (edges.length === 0 && nodes.length === 0) return
     const { setNodes, setEdges } = collaborativeWorkflow.getState()
 
     const shouldBroadcast = collaborationManager.isConnected()
@@ -2247,9 +2247,9 @@ export const useNodesInteractions = () => {
   const handleHistoryForward = () => {
     if (getNodesReadOnly() || getWorkflowReadOnly()) return
 
-    redo()
+    if (!redo()) return
+
     const { edges, nodes } = workflowHistoryStore.getState()
-    if (edges.length === 0 && nodes.length === 0) return
     const { setNodes, setEdges } = collaborativeWorkflow.getState()
 
     const shouldBroadcast = collaborationManager.isConnected()

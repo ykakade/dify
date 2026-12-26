@@ -1,5 +1,7 @@
-import { act, screen } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useNodes } from 'reactflow'
+import { createNode } from '@/app/components/workflow/__tests__/fixtures'
 import { renderWorkflowFlowComponent } from '@/app/components/workflow/__tests__/workflow-test-env'
 import ViewWorkflowHistory from '../view-workflow-history'
 
@@ -24,4 +26,41 @@ describe('ViewWorkflowHistory log session', () => {
     await user.keyboard('{Escape}')
     expect(store.getState().messageLogItem).toBeUndefined()
   })
+})
+
+function CanvasNodes() {
+  return (
+    <output aria-label="Canvas nodes">
+      {useNodes()
+        .map((node) => node.id)
+        .join(',')}
+    </output>
+  )
+}
+
+it('jumps to the empty canvas a session started from and back', async () => {
+  const user = userEvent.setup()
+  const nodes = [createNode({ id: 'added' })]
+  const { store } = renderWorkflowFlowComponent(
+    <>
+      <ViewWorkflowHistory />
+      <CanvasNodes />
+    </>,
+    { nodes, edges: [], historyStore: { nodes: [], edges: [] } },
+  )
+  act(() =>
+    store.getState().setWorkflowHistory({ nodes, edges: [], workflowHistoryEvent: 'NodeAdd' }),
+  )
+  const canvas = screen.getByRole('status', { name: 'Canvas nodes' })
+  expect(canvas).toHaveTextContent('added')
+  const openHistory = () =>
+    user.click(screen.getByRole('button', { name: 'workflowHistory.changeHistory.title' }))
+
+  await openHistory()
+  await user.click(screen.getByRole('button', { name: /changeHistory\.stepBackward/ }))
+  await waitFor(() => expect(canvas).toBeEmptyDOMElement())
+
+  await openHistory()
+  await user.click(screen.getByRole('button', { name: /changeHistory\.stepForward/ }))
+  await waitFor(() => expect(canvas).toHaveTextContent('added'))
 })

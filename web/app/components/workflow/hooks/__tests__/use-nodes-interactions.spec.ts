@@ -25,6 +25,7 @@ import { createDefaultFormInputByType } from '../../nodes/human-input/types'
 import { CUSTOM_ITERATION_START_NODE } from '../../nodes/iteration-start/constants'
 import { BlockEnum, InputVarType } from '../../types'
 import { writeWorkflowClipboard } from '../../utils/clipboard'
+import { useNodeDataUpdate } from '../use-node-data-update'
 import { useNodesInteractions } from '../use-nodes-interactions'
 
 const createAgent = vi.hoisted(() =>
@@ -82,6 +83,7 @@ function useEditingCommands() {
   }, [catalog, hooksStore])
   return {
     ...useNodesInteractions(),
+    ...useNodeDataUpdate(),
     nodes: useNodes<Node['data']>(),
     edges: useEdges<Edge['data']>(),
   }
@@ -317,6 +319,38 @@ it.each(['delete', 'disconnect'] as const)(
       result.current.handleHistoryForward()
     })
     expect(result.current.edges.map((edge) => edge.id)).toEqual(['b-c'])
+  },
+)
+
+it('undoes the first node back to an empty canvas only after the step is recorded', async () => {
+  const { result, store } = await paste([codeNode('first')], [], { nodes: [] })
+  await waitFor(() => expect(result.current.nodes).toHaveLength(1))
+  const pastedId = result.current.nodes[0]?.id
+
+  // History saves are debounced, so the empty snapshot is still the current one here.
+  expect(store.temporal.getState().pastStates).toHaveLength(0)
+  act(() => {
+    result.current.handleHistoryBack()
+    result.current.handleHistoryForward()
+  })
+  expect(result.current.nodes.map((node) => node.id)).toEqual([pastedId])
+
+  await waitFor(() => expect(store.temporal.getState().pastStates).toHaveLength(1))
+  act(() => result.current.handleHistoryBack())
+  expect(result.current.nodes).toEqual([])
+  act(() => result.current.handleHistoryForward())
+  expect(result.current.nodes.map((node) => node.id)).toEqual([pastedId])
+})
+
+it.each(['handleHistoryBack', 'handleHistoryForward'] as const)(
+  '%s keeps edits that history does not track when there is no step to apply',
+  (command) => {
+    const { result } = setup({ nodes: [codeNode('a')] })
+    act(() => result.current.handleNodeDataUpdate({ id: 'a', data: { code: 'return 1' } }))
+
+    act(() => result.current[command]())
+
+    expect(result.current.nodes[0]?.data).toMatchObject({ code: 'return 1' })
   },
 )
 
