@@ -8,6 +8,7 @@ from sqlalchemy import delete, event
 from sqlalchemy.engine import Connection
 from sqlalchemy.orm import Session, SessionTransaction, sessionmaker
 
+from core.workflow.human_input_policy import HumanInputSurface
 from models.enums import ConversationFromSource
 from models.execution_extra_content import HumanInputContent
 from models.human_input import HumanInputFormStatus
@@ -107,6 +108,7 @@ def test_extra_contents_are_loaded_after_message_session_closes(
                 conversation_id=conversation_id,
                 first_id=None,
                 limit=10,
+                human_input_surface=HumanInputSurface.CONSOLE,
             )
             records = page.data
     finally:
@@ -179,6 +181,7 @@ def test_empty_page_does_not_open_extra_content_session(sqlite_session_factory: 
             conversation_id=conversation_id,
             first_id=None,
             limit=10,
+            human_input_surface=HumanInputSurface.CONSOLE,
         )
     finally:
         event.remove(contents_factory, "after_begin", record_content_session)

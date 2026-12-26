@@ -1,6 +1,12 @@
-import type { ConsoleHumanInputV2FormDefinitionResponse } from '@dify/contracts/api/console/form/types.gen'
+import type {
+  ConsoleHumanInputFormDefinitionResponse,
+  ConsoleHumanInputV2FormDefinitionResponse,
+} from '@dify/contracts/api/console/form/types.gen'
 import type { HumanInputFormDefinition } from '@/features/human-input/form/types'
-import { zConsoleHumanInputV2FormDefinitionResponse } from '@dify/contracts/api/console/form/zod.gen'
+import {
+  zConsoleHumanInputFormDefinitionResponse,
+  zConsoleHumanInputV2FormDefinitionResponse,
+} from '@dify/contracts/api/console/form/zod.gen'
 import { normalizeHumanInputFormInput } from '@/app/components/workflow/nodes/human-input/shared/types'
 
 export const normalizeConsoleFormDefinition = (
@@ -59,5 +65,19 @@ export const normalizeConsoleFormDefinition = (
     resolvedDefaultValues,
     actions: form.actions,
     expirationTime: expiration_time,
+  }
+}
+
+/** `rendered_content` already has its workflow variables replaced; `form_content` does not. */
+export const normalizeConsoleLegacyFormDefinition = (
+  response: ConsoleHumanInputFormDefinitionResponse,
+): HumanInputFormDefinition => {
+  const form = zConsoleHumanInputFormDefinitionResponse.parse(response)
+  return {
+    formContent: form.rendered_content,
+    inputs: form.inputs.map(normalizeHumanInputFormInput),
+    resolvedDefaultValues: form.default_values,
+    actions: form.user_actions,
+    expirationTime: form.expiration_time,
   }
 }

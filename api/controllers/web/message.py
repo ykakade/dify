@@ -25,6 +25,7 @@ from controllers.web.error import (
 )
 from controllers.web.wraps import WebApiResource
 from core.errors.error import ModelCurrentlyNotSupportError, ProviderTokenNotInitError, QuotaExceededError
+from core.workflow.human_input_policy import HumanInputSurface
 from extensions.ext_application_services import application_services
 from fields.conversation_fields import ResultResponse
 from fields.message_fields import SuggestedQuestionsResponse, WebMessageInfiniteScrollPagination
@@ -101,6 +102,7 @@ class MessageListApi(WebApiResource):
                 conversation_id=query.conversation_id,
                 first_id=query.first_id,
                 limit=query.limit,
+                human_input_surface=HumanInputSurface.WEB_APP,
             )
             return helper.dump_response(WebMessageInfiniteScrollPagination, pagination)
         except AppDefinitionUnavailableError as error:

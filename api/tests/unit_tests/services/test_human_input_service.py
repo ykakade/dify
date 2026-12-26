@@ -202,22 +202,6 @@ def test_ensure_form_active_respects_global_timeout(
         service.ensure_form_active(Form(expired_record))
 
 
-def test_get_form_definition_by_token_for_console_uses_repository(
-    form_repository: Callable[[HumanInputFormRecord | None], HumanInputFormSubmissionRepository],
-    sample_form_record: HumanInputFormRecord,
-    unbound_session_factory: sessionmaker[Session],
-) -> None:
-    console_record = dataclasses.replace(sample_form_record, recipient_type=RecipientType.CONSOLE)
-    repo = form_repository(console_record)
-
-    service = HumanInputService(unbound_session_factory, form_repository=repo)
-    form = service.get_form_definition_by_token_for_console("token")
-
-    cast(MagicMock, repo.get_by_token).assert_called_once_with("token")
-    assert form is not None
-    assert form.get_definition() == console_record.definition
-
-
 def _build_resumption_context_state(*, options: list[str], workflow_run_id: str) -> bytes:
     app_config = WorkflowUIBasedAppConfig(
         tenant_id="tenant-id",
@@ -507,17 +491,6 @@ def test_get_form_definition_by_token_success(
     form = service.get_form_definition_by_token(RecipientType.STANDALONE_WEB_APP, "token")
     assert form is not None
     assert form.id == sample_form_record.form_id
-
-
-def test_get_form_definition_by_token_for_console_mismatch(
-    form_repository: Callable[[HumanInputFormRecord | None], HumanInputFormSubmissionRepository],
-    sample_form_record: HumanInputFormRecord,
-    unbound_session_factory: sessionmaker[Session],
-) -> None:
-    repo = form_repository(sample_form_record)  # is STANDALONE_WEB_APP
-
-    service = HumanInputService(unbound_session_factory, form_repository=repo)
-    assert service.get_form_definition_by_token_for_console("token") is None
 
 
 def test_submit_form_by_token_delivery_not_enabled(

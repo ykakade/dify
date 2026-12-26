@@ -5,16 +5,16 @@ Console/Studio Human Input Form APIs.
 import json
 import logging
 from collections.abc import Generator, Sequence
-from typing import Any
+from typing import Any, Self
 
 from flask import Response, jsonify, request, stream_with_context
 from flask_restx import Resource
-from pydantic import RootModel
+from pydantic import JsonValue, RootModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from werkzeug.exceptions import Forbidden, NotFound
 
-from controllers.common.errors import InvalidArgumentError, NotFoundError
+from controllers.common.errors import ForbiddenError, InvalidArgumentError, NotFoundError
 from controllers.common.fields import EventStreamResponse
 from controllers.common.human_input import HumanInputFormSubmitPayload
 from controllers.common.rbac import PlainApp, RBACCheck, RBACPermission, enforce_rbac_checks
@@ -34,9 +34,13 @@ from core.app.apps.message_generator import MessageGenerator
 from core.app.apps.workflow.app_generator import WorkflowAppGenerator
 from core.db.session_factory import session_factory
 from core.workflow.human_input_policy import HumanInputSurface, is_recipient_type_allowed_for_surface
-from core.workflow.nodes.human_input.entities import FormInputConfig
+from core.workflow.nodes.human_input.entities import FormInputConfig, UserActionConfig
+from enums.account import TenantAccountRole
 from enums.creator import CreatorUserRole
+from fields.base import ResponseModel
+from libs.datetime_utils import to_utc_timestamp
 from libs.external_api import error_responses
+from libs.helper import dump_response
 from libs.login import login_required
 from models import Account, App
 from models.model import AppMode
@@ -54,8 +58,26 @@ from services.workflow_event_snapshot_service import build_workflow_event_stream
 logger = logging.getLogger(__name__)
 
 
-class ConsoleHumanInputFormDefinitionResponse(RootModel[dict[str, Any]]):
-    root: dict[str, Any]
+class ConsoleHumanInputFormDefinitionResponse(ResponseModel):
+    """Signed-in V1 form definition shared by ordinary Console and Backstage handling."""
+
+    form_content: str
+    rendered_content: str
+    inputs: list[FormInputConfig]
+    user_actions: list[UserActionConfig]
+    default_values: dict[str, JsonValue]
+    node_title: str | None = None
+    display_in_ui: bool | None = None
+    expiration_time: int
+
+    @classmethod
+    def from_form(cls, form: Form, *, inputs: Sequence[FormInputConfig]) -> Self:
+        definition = form.get_definition().model_dump(mode="json", exclude={"inputs", "expiration_time"})
+        return cls(
+            **definition,
+            inputs=list(inputs),
+            expiration_time=to_utc_timestamp(form.expiration_time),
+        )
 
 
 class ConsoleHumanInputFormSubmitResponse(RootModel[dict[str, Any]]):
@@ -71,53 +93,57 @@ register_response_schema_models(
 )
 
 
-def _jsonify_form_definition(form: Form, *, inputs: Sequence[FormInputConfig] | None = None) -> Response:
-    payload = form.get_definition().model_dump()
-    if inputs is not None:
-        payload["inputs"] = [form_input.model_dump(mode="json") for form_input in inputs]
-    payload["expiration_time"] = int(form.expiration_time.timestamp())
-    return Response(json.dumps(payload, ensure_ascii=False), mimetype="application/json")
+def _get_console_form(service: HumanInputService, form_token: str, *, tenant_id: str, user: Account) -> Form:
+    """Resolve a V1 form that the signed-in member may read and submit through its token.
+
+    Preconditions: ``tenant_id`` and ``user.role`` describe the member's active workspace.
+    Postconditions: the form belongs to that workspace and its token is a Console token, or
+    a Backstage token held by an owner or admin. Unknown, foreign and public tokens raise
+    ``NotFoundError``; a Backstage token held by another role raises ``ForbiddenError``.
+    Form state is neither changed nor disclosed on failure.
+    """
+    form = service.get_form_by_token(form_token)
+    if form is None or form.tenant_id != tenant_id:
+        raise NotFoundError("Form not found")
+    if is_recipient_type_allowed_for_surface(form.recipient_type, HumanInputSurface.CONSOLE):
+        return form
+    if not is_recipient_type_allowed_for_surface(form.recipient_type, HumanInputSurface.BACKSTAGE):
+        raise NotFoundError("Form not found")
+    # Account.is_admin_or_owner admits everyone when RBAC is enabled, so check the role itself.
+    if not TenantAccountRole.is_privileged_role(user.role):
+        raise ForbiddenError()
+    return form
 
 
 @console_ns.route("/form/human_input/<string:form_token>")
 class ConsoleHumanInputFormApi(Resource):
-    """Console API for getting human input form definition."""
+    """Signed-in V1 form access; Backstage tokens additionally require a workspace owner or admin."""
 
-    @staticmethod
-    def _ensure_console_access(form: Form, current_tenant_id: str) -> None:
-        """Ensure a console form token resolves only inside the current tenant."""
-        if form.tenant_id != current_tenant_id:
-            raise NotFoundError("App not found")
-
-    @staticmethod
-    def _ensure_console_recipient_type(form: Form) -> None:
-        if not is_recipient_type_allowed_for_surface(form.recipient_type, HumanInputSurface.CONSOLE):
-            raise NotFoundError("form not found")
-
-    @error_responses(FormSubmittedError)
+    @error_responses(FormExpiredError, FormSubmittedError)
     @setup_required
     @login_required
     @account_initialization_required
     @console_ns.response(200, "Success", console_ns.models[ConsoleHumanInputFormDefinitionResponse.__name__])
+    @with_current_user
     @with_current_tenant_id
-    def get(self, current_tenant_id: str, form_token: str):
+    def get(self, current_tenant_id: str, current_user: Account, form_token: str) -> dict[str, object]:
         """
         Get human input form definition by form token.
 
         GET /console/api/form/human_input/<form_token>
         """
         service = HumanInputService(session_factory.get_session_maker())
-        form = service.get_form_definition_by_token_for_console(form_token)
-        if form is None:
-            raise NotFoundError(f"form not found, token={form_token}")
+        form = _get_console_form(service, form_token, tenant_id=current_tenant_id, user=current_user)
+        service.ensure_form_active(form)
 
-        self._ensure_console_access(form, current_tenant_id)
-
-        return _jsonify_form_definition(form, inputs=service.resolve_form_inputs(form))
+        return dump_response(
+            ConsoleHumanInputFormDefinitionResponse,
+            ConsoleHumanInputFormDefinitionResponse.from_form(form, inputs=service.resolve_form_inputs(form)),
+        )
 
     @error_responses(FormExpiredError, FormSubmittedError, InvalidFormDataError)
-    @account_initialization_required
     @login_required
+    @account_initialization_required
     @with_current_user
     @with_current_tenant_id
     @model_validate(HumanInputFormSubmitPayload)
@@ -144,12 +170,7 @@ class ConsoleHumanInputFormApi(Resource):
         }
         """
         service = HumanInputService(session_factory.get_session_maker())
-        form = service.get_form_by_token(form_token)
-        if form is None:
-            raise NotFoundError(f"form not found, token={form_token}")
-
-        self._ensure_console_access(form, current_tenant_id)
-        self._ensure_console_recipient_type(form)
+        form = _get_console_form(service, form_token, tenant_id=current_tenant_id, user=current_user)
         recipient_type = form.recipient_type
         # The type checker is not smart enough to validate the following invariant.
         # So we need to assert it manually.

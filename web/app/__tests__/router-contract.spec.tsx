@@ -578,6 +578,7 @@ describe('startup screen', () => {
       '/my-apps',
       '/form/:token',
       '/form-v2/:token',
+      '/human-input/backstage/:formToken',
       '/human-input/:formToken',
       '/agent/:token',
       '/chat/:token',

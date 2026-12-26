@@ -16,6 +16,7 @@ import pytest
 from sqlalchemy import Engine, delete, select
 from sqlalchemy.orm import Session, sessionmaker
 
+from core.workflow.human_input_policy import HumanInputSurface
 from core.workflow.nodes.human_input.entities import FormDefinition, UserActionConfig
 from core.workflow.nodes.human_input.enums import HumanInputFormStatus
 from libs.datetime_utils import naive_utc_now
@@ -339,7 +340,7 @@ class TestGetByMessageIds:
         )
         db_session_with_containers.commit()
 
-        result = repository.get_by_message_ids([msg1.id, msg2.id])
+        result = repository.get_by_message_ids([msg1.id, msg2.id], human_input_surface=HumanInputSurface.CONSOLE)
 
         assert len(result) == 2
         # msg1 has one submitted content
@@ -380,7 +381,7 @@ class TestGetByMessageIds:
         )
         db_session_with_containers.commit()
 
-        result = repository.get_by_message_ids([msg.id])
+        result = repository.get_by_message_ids([msg.id], human_input_surface=HumanInputSurface.CONSOLE)
 
         content = result[0][0]
         assert content.form_submission_data is not None
@@ -468,7 +469,7 @@ class TestGetByMessageIds:
         )
         db_session_with_containers.commit()
 
-        result = repository.get_by_message_ids([msg.id])
+        result = repository.get_by_message_ids([msg.id], human_input_surface=HumanInputSurface.CONSOLE)
 
         content = result[0][0]
         assert content.form_submission_data is not None
@@ -509,7 +510,7 @@ class TestGetByMessageIds:
         )
         db_session_with_containers.commit()
 
-        result = repository.get_by_message_ids([msg.id])
+        result = repository.get_by_message_ids([msg.id], human_input_surface=HumanInputSurface.CONSOLE)
 
         assert len(result) == 1
         assert len(result[0]) == 1
@@ -532,5 +533,5 @@ class TestGetByMessageIds:
         repository: SQLAlchemyExecutionExtraContentRepository,
     ) -> None:
         """Passing no message IDs returns an empty list without hitting the DB."""
-        result = repository.get_by_message_ids([])
+        result = repository.get_by_message_ids([], human_input_surface=HumanInputSurface.CONSOLE)
         assert result == []

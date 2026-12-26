@@ -36,6 +36,7 @@ from controllers.console.explore.installed_app_admission import get_installed_ap
 from controllers.console.flask_admission import console_account_admission
 from controllers.console.wraps import model_validate
 from core.errors.error import ModelCurrentlyNotSupportError, ProviderTokenNotInitError, QuotaExceededError
+from core.workflow.human_input_policy import HumanInputSurface
 from extensions.ext_application_services import application_services
 from fields.conversation_fields import ResultResponse
 from fields.message_fields import ExploreMessageInfiniteScrollPagination, SuggestedQuestionsResponse
@@ -151,6 +152,7 @@ class MessageListApi(Resource):
             conversation_id=query.conversation_id,
             first_id=query.first_id or None,
             limit=query.limit,
+            human_input_surface=HumanInputSurface.CONSOLE,
         )
         return helper.dump_response(ExploreMessageInfiniteScrollPagination, page)
 

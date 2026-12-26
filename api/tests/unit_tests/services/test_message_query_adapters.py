@@ -23,6 +23,7 @@ from core.human_input import ButtonStyle
 from core.human_input_v2.resolved_form import MarkdownFragment, ParagraphInput, ResolvedForm, UserAction
 from core.tools.signature import sign_tool_file, sign_upload_file_preview_url, verify_tool_file_signature
 from core.workflow.file_reference import build_file_reference, resolve_file_record_id
+from core.workflow.human_input_policy import HumanInputSurface
 from core.workflow.nodes.human_input.enums import HumanInputFormStatus
 from extensions.storage.storage_type import StorageType
 from graphon.enums import WorkflowExecutionStatus, WorkflowNodeExecutionStatus
@@ -351,7 +352,7 @@ def test_extra_content_reader_serializes_real_database_content(sqlite_session_fa
         repository=SQLAlchemyExecutionExtraContentRepository(session_maker=sqlite_session_factory),
         session_factory=sqlite_session_factory,
     )
-    result = reader.get_by_message_ids(["missing", fixture.message.id])
+    result = reader.get_by_message_ids(["missing", fixture.message.id], human_input_surface=HumanInputSurface.CONSOLE)
     assert result[0] == []
     assert result[1][0]["type"] == "human_input"
     assert result[1][0]["workflow_run_id"] == fixture.message.workflow_run_id
@@ -464,7 +465,7 @@ def test_v2_history_restores_frozen_forms_and_only_waiting_initiator_tokens(
         repository=SQLAlchemyExecutionExtraContentRepository(session_maker=sqlite_session_factory),
         session_factory=sqlite_session_factory,
     )
-    contents = reader.get_by_message_ids(["missing", message_id])
+    contents = reader.get_by_message_ids(["missing", message_id], human_input_surface=HumanInputSurface.CONSOLE)
 
     assert contents[0] == []
     assert len(contents[1]) == 1

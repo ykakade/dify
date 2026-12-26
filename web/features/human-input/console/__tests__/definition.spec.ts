@@ -5,7 +5,7 @@ import type {
   ResolvedForm,
 } from '@dify/contracts/api/console/form/types.gen'
 import { InputVarType, SupportUploadFileTypes } from '@/app/components/workflow/types'
-import { normalizeConsoleFormDefinition } from '../definition'
+import { normalizeConsoleFormDefinition, normalizeConsoleLegacyFormDefinition } from '../definition'
 
 const createResponse = (
   overrides: Partial<ResolvedForm> = {},
@@ -184,5 +184,50 @@ describe('normalizeConsoleFormDefinition', () => {
     expect(definition.formContent).toBe('')
     expect(definition.inputs).toEqual([])
     expect(definition.resolvedDefaultValues).toEqual({})
+  })
+})
+
+describe('normalizeConsoleLegacyFormDefinition', () => {
+  it('uses the rendered body, resolved defaults and declared actions of a V1 form', () => {
+    const definition = normalizeConsoleLegacyFormDefinition({
+      form_content: 'Approve {{#start.amount#}}? {{#$output.Reason#}}',
+      rendered_content: 'Approve $20? {{#$output.Reason#}}',
+      inputs: [
+        {
+          type: 'paragraph',
+          output_variable_name: 'Reason',
+          default: { type: 'variable', selector: ['start', 'reason'], value: '' },
+        },
+        {
+          type: 'select',
+          output_variable_name: 'Decision',
+          option_source: { type: 'constant', value: ['Accept', 'Reject'], selector: [] },
+        },
+      ],
+      default_values: { Reason: 'Damaged' },
+      user_actions: [{ id: 'approve', title: 'Approve', button_style: 'primary' }],
+      node_title: null,
+      display_in_ui: null,
+      expiration_time: 1_900_000_000,
+    })
+
+    expect(definition).toEqual({
+      formContent: 'Approve $20? {{#$output.Reason#}}',
+      inputs: [
+        {
+          type: InputVarType.paragraph,
+          output_variable_name: 'Reason',
+          default: { type: 'variable', selector: ['start', 'reason'], value: '' },
+        },
+        {
+          type: InputVarType.select,
+          output_variable_name: 'Decision',
+          option_source: { type: 'constant', value: ['Accept', 'Reject'], selector: [] },
+        },
+      ],
+      resolvedDefaultValues: { Reason: 'Damaged' },
+      actions: [{ id: 'approve', title: 'Approve', button_style: 'primary' }],
+      expirationTime: 1_900_000_000,
+    })
   })
 })

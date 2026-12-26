@@ -20,6 +20,7 @@ from core.helper import encrypter
 from core.human_input_v2.shared.values import AccountId
 from core.repositories.sqlalchemy_workflow_execution_repository import SQLAlchemyWorkflowExecutionRepository
 from core.repositories.sqlalchemy_workflow_node_execution_repository import SQLAlchemyWorkflowNodeExecutionRepository
+from core.workflow.human_input_policy import HumanInputSurface
 from core.workflow.nodes.human_input.pause_reason import HumanInputRequired
 from dify_app import DifyApp
 from enums import DeploymentEdition
@@ -345,6 +346,7 @@ def test_chatflow_message_history_restores_workflow_tool_v2_forms(
         repository=extra_repo,
         message_ids=[message_id],
         session_factory=sqlite_session_factory,
+        human_input_surface=HumanInputSurface.CONSOLE,
     )
     assert len(paused_contents) == 1
     assert len(paused_contents[0]) == 1
@@ -370,6 +372,7 @@ def test_chatflow_message_history_restores_workflow_tool_v2_forms(
         repository=extra_repo,
         message_ids=[message_id],
         session_factory=sqlite_session_factory,
+        human_input_surface=HumanInputSurface.CONSOLE,
     )
     assert len(submitted_contents) == 1
     assert len(submitted_contents[0]) == 1

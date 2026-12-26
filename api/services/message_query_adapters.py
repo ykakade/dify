@@ -7,6 +7,7 @@ from pydantic import JsonValue
 from sqlalchemy.orm import Session, sessionmaker
 
 from core.app.file_access import DatabaseFileAccessController
+from core.workflow.human_input_policy import HumanInputSurface
 from factories import file_factory
 from graphon.file import FILE_MODEL_IDENTITY, FileTransferMethod
 from models.model import Message, MessageFileInfo
@@ -107,11 +108,14 @@ class ExecutionExtraContentReader:
         self._repository: ExecutionExtraContentRepository = repository
         self._session_factory: sessionmaker[Session] = session_factory
 
-    def get_by_message_ids(self, message_ids: Sequence[str]) -> list[list[dict[str, JsonValue]]]:
+    def get_by_message_ids(
+        self, message_ids: Sequence[str], *, human_input_surface: HumanInputSurface
+    ) -> list[list[dict[str, JsonValue]]]:
         contents = load_message_extra_contents(
             repository=self._repository,
             message_ids=message_ids,
             session_factory=self._session_factory,
+            human_input_surface=human_input_surface,
         )
         return [
             [cast(dict[str, JsonValue], item.model_dump(mode="json", exclude_none=True)) for item in items]

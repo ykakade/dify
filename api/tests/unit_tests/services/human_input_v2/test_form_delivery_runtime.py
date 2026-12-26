@@ -1671,13 +1671,17 @@ def test_console_pause_details_follow_checkpoint_with_mixed_form_versions(
                 expiration_time=created.form.expiration_time,
             )
         )
-        session.add(
+        session.add_all(
             HumanInputFormRecipient(
                 form_id=legacy_id,
                 delivery_id=str(uuid4()),
-                recipient_type=RecipientType.CONSOLE,
+                recipient_type=recipient_type,
                 recipient_payload="{}",
-                access_token="legacy-token",
+                access_token=access_token,
+            )
+            for recipient_type, access_token in (
+                (RecipientType.CONSOLE, "legacy-console-token"),
+                (RecipientType.BACKSTAGE, "legacy-backstage-token"),
             )
         )
 
@@ -1720,7 +1724,7 @@ def test_console_pause_details_follow_checkpoint_with_mixed_form_versions(
             node_title="Legacy title",
             form_id=legacy_id,
             form_version="1",
-            form_token="legacy-token",
+            form_token="legacy-backstage-token",
         ),
     )
     other_workspace = request._replace(active_workspace_id=str(uuid4()))

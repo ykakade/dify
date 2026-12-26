@@ -51,7 +51,21 @@ export type WorkflowNotActiveError = ErrorResponse & {
 }
 
 export type ConsoleHumanInputFormDefinitionResponse = {
-  [key: string]: unknown
+  default_values: {
+    [key: string]: JsonValue
+  }
+  display_in_ui?: boolean | null
+  expiration_time: number
+  form_content: string
+  inputs: Array<FormInputConfig>
+  node_title?: string | null
+  rendered_content: string
+  user_actions: Array<UserActionConfig>
+}
+
+export type HumanInputFormExpiredError = ErrorResponse & {
+  code: 'human_input_form_expired'
+  status: 412
 }
 
 export type HumanInputFormSubmittedError = ErrorResponse & {
@@ -75,11 +89,6 @@ export type InvalidFormDataError = ErrorResponse & {
   status: 400
 }
 
-export type HumanInputFormExpiredError = ErrorResponse & {
-  code: 'human_input_form_expired'
-  status: 412
-}
-
 export type ResolvedForm = {
   actions: Array<HumanInputActionResponse>
   legacy_form_content: string
@@ -88,6 +97,26 @@ export type ResolvedForm = {
 }
 
 export type JsonValue = unknown
+
+export type FormInputConfig =
+  | ({
+      type: 'paragraph'
+    } & ParagraphInputConfig)
+  | ({
+      type: 'select'
+    } & SelectInputConfig)
+  | ({
+      type: 'file'
+    } & FileInputConfig)
+  | ({
+      type: 'file-list'
+    } & FileListInputConfig)
+
+export type UserActionConfig = {
+  button_style?: ButtonStyle
+  id: string
+  title: string
+}
 
 export type HumanInputActionResponse = {
   button_style: ButtonStyle
@@ -111,6 +140,35 @@ export type ResolvedPartResponse =
   | ({
       type: 'file_list_input'
     } & ResolvedFileListResponse)
+
+export type ParagraphInputConfig = {
+  default?: StringSource | null
+  output_variable_name: string
+  type?: 'paragraph'
+}
+
+export type SelectInputConfig = {
+  option_source: StringListSource
+  output_variable_name: string
+  type?: 'select'
+}
+
+export type FileInputConfig = {
+  allowed_file_extensions?: Array<string>
+  allowed_file_types?: Array<FileType>
+  allowed_file_upload_methods?: Array<FileTransferMethod>
+  output_variable_name: string
+  type?: 'file'
+}
+
+export type FileListInputConfig = {
+  allowed_file_extensions?: Array<string>
+  allowed_file_types?: Array<FileType>
+  allowed_file_upload_methods?: Array<FileTransferMethod>
+  number_limits?: number
+  output_variable_name: string
+  type?: 'file-list'
+}
 
 export type ButtonStyle = 'accent' | 'default' | 'ghost' | 'primary'
 
@@ -149,9 +207,23 @@ export type ResolvedFileListResponse = {
   type: 'file_list_input'
 }
 
+export type StringSource = {
+  selector?: Array<string>
+  type: ValueSourceType
+  value?: string
+}
+
+export type StringListSource = {
+  selector?: Array<string>
+  type: ValueSourceType
+  value?: Array<string>
+}
+
 export type FileType = 'audio' | 'custom' | 'document' | 'image' | 'video'
 
 export type FileTransferMethod = 'datasource_file' | 'local_file' | 'remote_url' | 'tool_file'
+
+export type ValueSourceType = 'constant' | 'variable'
 
 export type GetFormHumanInputV2ByFormTokenData = {
   body?: never
@@ -216,7 +288,7 @@ export type GetFormHumanInputByFormTokenData = {
 }
 
 export type GetFormHumanInputByFormTokenErrors = {
-  412: HumanInputFormSubmittedError | ErrorResponse
+  412: HumanInputFormExpiredError | HumanInputFormSubmittedError | ErrorResponse
   default: ErrorResponse
 }
 

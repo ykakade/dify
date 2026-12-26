@@ -64,9 +64,14 @@ export const zWorkflowNotActiveError = zErrorResponse.and(
 )
 
 /**
- * ConsoleHumanInputFormDefinitionResponse
+ * HumanInputFormExpiredError
  */
-export const zConsoleHumanInputFormDefinitionResponse = z.record(z.string(), z.unknown())
+export const zHumanInputFormExpiredError = zErrorResponse.and(
+  z.object({
+    code: z.literal('human_input_form_expired'),
+    status: z.literal(412),
+  }),
+)
 
 /**
  * HumanInputFormSubmittedError
@@ -92,16 +97,6 @@ export const zInvalidFormDataError = zErrorResponse.and(
   z.object({
     code: z.literal('invalid_form_data'),
     status: z.literal(400),
-  }),
-)
-
-/**
- * HumanInputFormExpiredError
- */
-export const zHumanInputFormExpiredError = zErrorResponse.and(
-  z.object({
-    code: z.literal('human_input_form_expired'),
-    status: z.literal(412),
   }),
 )
 
@@ -131,6 +126,20 @@ export const zHumanInputFormSubmitPayload = z.object({
  * Button styles for user actions.
  */
 export const zButtonStyle = z.enum(['accent', 'default', 'ghost', 'primary'])
+
+/**
+ * UserActionConfig
+ *
+ * User action configuration.
+ */
+export const zUserActionConfig = z.object({
+  button_style: zButtonStyle.optional().default('default'),
+  id: z
+    .string()
+    .max(20)
+    .regex(/^[A-Za-z_][A-Za-z0-9_]*$/),
+  title: z.string().max(100),
+})
 
 /**
  * HumanInputActionResponse
@@ -184,6 +193,29 @@ export const zFileTransferMethod = z.enum([
 ])
 
 /**
+ * FileInputConfig
+ */
+export const zFileInputConfig = z.object({
+  allowed_file_extensions: z.array(z.string()).optional(),
+  allowed_file_types: z.array(zFileType).optional(),
+  allowed_file_upload_methods: z.array(zFileTransferMethod).optional(),
+  output_variable_name: z.string(),
+  type: z.literal('file').optional().default('file'),
+})
+
+/**
+ * FileListInputConfig
+ */
+export const zFileListInputConfig = z.object({
+  allowed_file_extensions: z.array(z.string()).optional(),
+  allowed_file_types: z.array(zFileType).optional(),
+  allowed_file_upload_methods: z.array(zFileTransferMethod).optional(),
+  number_limits: z.int().gte(0).optional().default(0),
+  output_variable_name: z.string(),
+  type: z.literal('file-list').optional().default('file-list'),
+})
+
+/**
  * ResolvedFileResponse
  */
 export const zResolvedFileResponse = z.object({
@@ -234,6 +266,77 @@ export const zResolvedForm = z.object({
 export const zConsoleHumanInputV2FormDefinitionResponse = z.object({
   expiration_time: z.int(),
   resolved_form: zResolvedForm,
+})
+
+/**
+ * ValueSourceType
+ *
+ * ValueSourceType records whether the value comes from a static setting
+ * in form definition, or a variable while the workflow is running.
+ */
+export const zValueSourceType = z.enum(['constant', 'variable'])
+
+/**
+ * StringSource
+ *
+ * Default configuration for form inputs.
+ */
+export const zStringSource = z.object({
+  selector: z.array(z.string()).optional(),
+  type: zValueSourceType,
+  value: z.string().optional().default(''),
+})
+
+/**
+ * ParagraphInputConfig
+ *
+ * Form input definition.
+ */
+export const zParagraphInputConfig = z.object({
+  default: zStringSource.nullish(),
+  output_variable_name: z.string(),
+  type: z.literal('paragraph').optional().default('paragraph'),
+})
+
+/**
+ * StringListSource
+ */
+export const zStringListSource = z.object({
+  selector: z.array(z.string()).optional(),
+  type: zValueSourceType,
+  value: z.array(z.string()).optional(),
+})
+
+/**
+ * SelectInputConfig
+ */
+export const zSelectInputConfig = z.object({
+  option_source: zStringListSource,
+  output_variable_name: z.string(),
+  type: z.literal('select').optional().default('select'),
+})
+
+export const zFormInputConfig = z.discriminatedUnion('type', [
+  zParagraphInputConfig,
+  zSelectInputConfig,
+  zFileInputConfig,
+  zFileListInputConfig,
+])
+
+/**
+ * ConsoleHumanInputFormDefinitionResponse
+ *
+ * Signed-in V1 form definition shared by ordinary Console and Backstage handling.
+ */
+export const zConsoleHumanInputFormDefinitionResponse = z.object({
+  default_values: z.record(z.string(), zJsonValue),
+  display_in_ui: z.boolean().nullish(),
+  expiration_time: z.int(),
+  form_content: z.string(),
+  inputs: z.array(zFormInputConfig),
+  node_title: z.string().nullish(),
+  rendered_content: z.string(),
+  user_actions: z.array(zUserActionConfig),
 })
 
 export const zGetFormHumanInputV2ByFormTokenPath = z.object({

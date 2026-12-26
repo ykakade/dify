@@ -17,6 +17,7 @@ from core.entities.execution_extra_content import (
     HumanInputFormDefinition,
     HumanInputFormSubmissionData,
 )
+from core.workflow.human_input_policy import HumanInputSurface, disposition_for_surface
 from core.workflow.nodes.human_input.callback import DifyHITLCallback
 from core.workflow.nodes.human_input.entities import FormDefinition
 from core.workflow.nodes.human_input.enums import HumanInputFormStatus
@@ -26,7 +27,7 @@ from models.execution_extra_content import (
 from models.execution_extra_content import (
     HumanInputContent as HumanInputContentModel,
 )
-from models.human_input import HumanInputFormRecipient, RecipientType
+from models.human_input import HumanInputFormRecipient
 from repositories.execution_extra_content_repository import (
     ExecutionExtraContentRepository,
     HumanInputFormReference,
@@ -49,7 +50,10 @@ class SQLAlchemyExecutionExtraContentRepository(ExecutionExtraContentRepository)
         self._session_maker = session_maker
 
     @override
-    def get_by_message_ids(self, message_ids: Sequence[str]) -> list[list[StoredExecutionExtraContent]]:
+    def get_by_message_ids(
+        self, message_ids: Sequence[str], *, human_input_surface: HumanInputSurface
+    ) -> list[list[StoredExecutionExtraContent]]:
+        """Read stored content in message order; waiting V1 forms carry only the surface's own token."""
         if not message_ids:
             return []
 
@@ -84,7 +88,9 @@ class SQLAlchemyExecutionExtraContentRepository(ExecutionExtraContentRepository)
             if not message_id or message_id not in grouped_contents:
                 continue
 
-            domain_model = self._map_model_to_domain(content, recipients_by_form_id)
+            domain_model = self._map_model_to_domain(
+                content, recipients_by_form_id, human_input_surface=human_input_surface
+            )
             if domain_model is None:
                 continue
 
@@ -96,13 +102,15 @@ class SQLAlchemyExecutionExtraContentRepository(ExecutionExtraContentRepository)
         self,
         model: ExecutionExtraContentModel,
         recipients_by_form_id: dict[str, list[HumanInputFormRecipient]],
+        *,
+        human_input_surface: HumanInputSurface,
     ) -> StoredExecutionExtraContent | None:
         if isinstance(model, HumanInputContentModel):
             # V2 forms live in a separate repository. Preserve their references
             # so the service can restore presentation and initiator access.
             if model.form is None:
                 return HumanInputFormReference(workflow_run_id=model.workflow_run_id, form_id=model.form_id)
-            return self._map_human_input_content(model, recipients_by_form_id)
+            return self._map_human_input_content(model, recipients_by_form_id, human_input_surface=human_input_surface)
 
         logger.debug("Unsupported execution extra content type encountered: %s", model.type)
         return None
@@ -111,6 +119,8 @@ class SQLAlchemyExecutionExtraContentRepository(ExecutionExtraContentRepository)
         self,
         model: HumanInputContentModel,
         recipients_by_form_id: dict[str, list[HumanInputFormRecipient]],
+        *,
+        human_input_surface: HumanInputSurface,
     ) -> HumanInputContentDomainModel | None:
         form = model.form
         if form is None:
@@ -131,7 +141,17 @@ class SQLAlchemyExecutionExtraContentRepository(ExecutionExtraContentRepository)
         submitted = form.submitted_at is not None or form.status == HumanInputFormStatus.SUBMITTED
         # Only a waiting form can still be answered; a timed-out or expired one gets no token.
         answerable = not submitted and form.status == HumanInputFormStatus.WAITING
-        form_token = self._resolve_form_token(recipients_by_form_id.get(form.id, [])) if answerable else None
+        form_token = (
+            disposition_for_surface(
+                [
+                    (recipient.recipient_type, recipient.access_token or "")
+                    for recipient in recipients_by_form_id.get(form.id, [])
+                ],
+                surface=human_input_surface,
+            ).form_token
+            if answerable
+            else None
+        )
         form_definition_domain_model = HumanInputFormDefinition(
             form_id=form.id,
             node_id=form.node_id,
@@ -190,24 +210,6 @@ class SQLAlchemyExecutionExtraContentRepository(ExecutionExtraContentRepository)
                 submitted_data=submitted_data,
             ),
         )
-
-    @staticmethod
-    def _resolve_form_token(recipients: Sequence[HumanInputFormRecipient]) -> str | None:
-        console_recipient = next(
-            (recipient for recipient in recipients if recipient.recipient_type == RecipientType.CONSOLE),
-            None,
-        )
-        if console_recipient and console_recipient.access_token:
-            return console_recipient.access_token
-
-        web_app_recipient = next(
-            (recipient for recipient in recipients if recipient.recipient_type == RecipientType.STANDALONE_WEB_APP),
-            None,
-        )
-        if web_app_recipient and web_app_recipient.access_token:
-            return web_app_recipient.access_token
-
-        return None
 
 
 __all__ = ["SQLAlchemyExecutionExtraContentRepository"]

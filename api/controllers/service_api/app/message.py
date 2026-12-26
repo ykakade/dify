@@ -25,6 +25,7 @@ from controllers.service_api.flask_admission import service_api_app_admission, s
 from controllers.service_api.schema import expect_with_user
 from controllers.service_api.wraps import FetchUserArg, WhereisUserArg
 from core.errors.error import ModelCurrentlyNotSupportError, ProviderTokenNotInitError, QuotaExceededError
+from core.workflow.human_input_policy import HumanInputSurface
 from extensions.ext_application_services import application_services
 from fields.base import ResponseModel
 from fields.conversation_fields import ResultResponse
@@ -146,6 +147,7 @@ class MessageListApi(Resource):
                 conversation_id=query_args.conversation_id,
                 first_id=query_args.first_id or None,
                 limit=query_args.limit,
+                human_input_surface=HumanInputSurface.SERVICE_API,
             )
             return dump_response(MessageInfiniteScrollPagination, pagination)
         except AppDefinitionUnavailableError as error:

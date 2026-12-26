@@ -1061,6 +1061,7 @@ def _build_recipient_snapshot_events(
 
 _RECIPIENT_TOKENS = {
     RecipientType.BACKSTAGE: "backstage-token",
+    RecipientType.CONSOLE: "console-token",
     RecipientType.EMAIL_MEMBER: "email-token",
     RecipientType.STANDALONE_WEB_APP: "web-app-token",
 }
@@ -1107,9 +1108,15 @@ _RECIPIENT_TOKENS = {
         ),
         (
             HumanInputSurface.CONSOLE,
+            [RecipientType.BACKSTAGE, RecipientType.CONSOLE, RecipientType.EMAIL_MEMBER],
+            "console-token",
+            ["email"],
+        ),
+        (
+            HumanInputSurface.CONSOLE,
             [RecipientType.BACKSTAGE, RecipientType.EMAIL_MEMBER, RecipientType.STANDALONE_WEB_APP],
-            "backstage-token",
-            ["email", "web_app"],
+            None,
+            ["console", "email", "web_app"],
         ),
     ],
 )

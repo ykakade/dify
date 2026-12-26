@@ -12,6 +12,7 @@ from core.entities.execution_extra_content import (
     HumanInputFormDefinition,
     HumanInputFormSubmissionData,
 )
+from core.workflow.human_input_policy import HumanInputSurface
 from core.workflow.nodes.human_input_v2.runtime import PreparedForm
 from factories.human_input_v2_form_presentation import build_form_presentation, render_filled_content
 from libs.datetime_utils import to_utc_timestamp
@@ -29,13 +30,14 @@ def load_message_extra_contents(
     repository: ExecutionExtraContentRepository,
     message_ids: Sequence[str],
     session_factory: sessionmaker[Session],
+    human_input_surface: HumanInputSurface,
 ) -> list[list[ExecutionExtraContentDomainModel]]:
     """The caller admits the messages; preserve their content and form ordering.
 
-    V1 content is already projected by the legacy repository. V2 references
+    V1 content is already projected by the legacy repository for the given surface. V2 references
     recover only their original initiator grants, without creating deliveries.
     """
-    contents = repository.get_by_message_ids(message_ids)
+    contents = repository.get_by_message_ids(message_ids, human_input_surface=human_input_surface)
     references_by_run: dict[str, list[HumanInputFormReference]] = defaultdict(list)
     for message_contents in contents:
         for content in message_contents:

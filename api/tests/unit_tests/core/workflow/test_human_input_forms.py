@@ -36,7 +36,8 @@ def _persist_recipients(session: Session, recipients: list[HumanInputFormRecipie
 @pytest.mark.parametrize(
     ("surface", "expected_token"),
     [
-        (HumanInputSurface.CONSOLE, "backstage-token"),
+        (HumanInputSurface.CONSOLE, "console-token"),
+        (HumanInputSurface.BACKSTAGE, "backstage-token"),
         # SERVICE_API may only act on the web-app recipient.
         (HumanInputSurface.SERVICE_API, "web-token"),
     ],
@@ -136,9 +137,20 @@ _EMAIL_EXTERNAL = (RecipientType.EMAIL_EXTERNAL, "t2")
             HumanInputSurface.OPENAPI,
             FormDisposition(None, [ApprovalChannel.CONSOLE, ApprovalChannel.EMAIL]),
         ),
-        # CONSOLE acts on console/backstage; a web-app recipient is blocked → web_app channel.
+        # CONSOLE acts on console; a web-app recipient is blocked → web_app channel.
         ([_CONSOLE, _WEB], HumanInputSurface.CONSOLE, FormDisposition("tok_c", [ApprovalChannel.WEB_APP])),
         ([_WEB], HumanInputSurface.CONSOLE, FormDisposition(None, [ApprovalChannel.WEB_APP])),
+        # Console and Backstage share a channel but never each other's token.
+        ([_BACKSTAGE, _CONSOLE], HumanInputSurface.CONSOLE, FormDisposition("tok_c", [])),
+        ([_CONSOLE, _BACKSTAGE], HumanInputSurface.BACKSTAGE, FormDisposition("tok_b", [])),
+        ([_BACKSTAGE], HumanInputSurface.CONSOLE, FormDisposition(None, [ApprovalChannel.CONSOLE])),
+        ([_CONSOLE], HumanInputSurface.BACKSTAGE, FormDisposition(None, [ApprovalChannel.CONSOLE])),
+        # A recipient without a token cannot act, so its channel stays listed.
+        (
+            [(RecipientType.CONSOLE, ""), _BACKSTAGE],
+            HumanInputSurface.CONSOLE,
+            FormDisposition(None, [ApprovalChannel.CONSOLE]),
+        ),
     ],
 )
 def test_disposition_for_surface_partitions_token_and_channels(

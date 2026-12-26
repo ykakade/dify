@@ -3,10 +3,13 @@ from __future__ import annotations
 import json
 from datetime import timedelta
 from typing import cast
+from uuid import uuid4
 
 import pytest
 from sqlalchemy.orm import Session, sessionmaker
 
+from core.entities.execution_extra_content import HumanInputContent
+from core.workflow.human_input_policy import HumanInputSurface
 from core.workflow.nodes.human_input.entities import (
     FormDefinition,
     ParagraphInputConfig,
@@ -58,7 +61,7 @@ def test_map_human_input_content_populates_submission_data_from_stored_form_subm
     model.form = form
     repository = SQLAlchemyExecutionExtraContentRepository(cast(sessionmaker[Session], object()))
 
-    content = repository._map_human_input_content(model, {})
+    content = repository._map_human_input_content(model, {}, human_input_surface=HumanInputSurface.WEB_APP)
 
     assert content is not None
     assert content.form_submission_data is not None
@@ -98,7 +101,7 @@ def test_map_human_input_content_keeps_waiting_form_without_selected_action() ->
     model.form = form
     repository = SQLAlchemyExecutionExtraContentRepository(cast(sessionmaker[Session], object()))
 
-    content = repository._map_human_input_content(model, {})
+    content = repository._map_human_input_content(model, {}, human_input_surface=HumanInputSurface.WEB_APP)
 
     assert content is not None
     assert content.submitted is False
@@ -151,9 +154,67 @@ def test_map_human_input_content_offers_a_token_only_while_the_form_waits(
     )
     repository = SQLAlchemyExecutionExtraContentRepository(cast(sessionmaker[Session], object()))
 
-    content = repository._map_human_input_content(model, {form.id: [recipient]})
+    content = repository._map_human_input_content(
+        model, {form.id: [recipient]}, human_input_surface=HumanInputSurface.WEB_APP
+    )
 
     assert content is not None
     assert content.submitted is False
     assert content.form_definition is not None
     assert content.form_definition.form_token == ("web-token" if has_token else None)
+
+
+def test_restored_waiting_form_carries_only_the_token_of_the_reading_surface(
+    sqlite_session_factory: sessionmaker[Session],
+) -> None:
+    expiration_time = naive_utc_now() + timedelta(days=1)
+    form_definition = FormDefinition(
+        form_content="content", rendered_content="Rendered Approval", expiration_time=expiration_time
+    )
+    run_id = str(uuid4())
+    recipients_by_message = {
+        "every-recipient": list(RecipientType),
+        "no-console": [RecipientType.STANDALONE_WEB_APP, RecipientType.BACKSTAGE],
+        "no-web-app": [RecipientType.CONSOLE, RecipientType.BACKSTAGE],
+    }
+    with sqlite_session_factory.begin() as session:
+        for message_id, recipient_types in recipients_by_message.items():
+            form_id = str(uuid4())
+            session.add(
+                HumanInputForm(
+                    id=form_id,
+                    tenant_id=str(uuid4()),
+                    app_id=str(uuid4()),
+                    workflow_run_id=run_id,
+                    node_id="node-1",
+                    form_definition=form_definition.model_dump_json(),
+                    rendered_content="Rendered Approval",
+                    expiration_time=expiration_time,
+                )
+            )
+            session.add_all(
+                HumanInputFormRecipient(
+                    form_id=form_id,
+                    delivery_id=str(uuid4()),
+                    recipient_type=recipient_type,
+                    recipient_payload="{}",
+                    access_token=f"{message_id}:{recipient_type.name[:8]}",
+                )
+                for recipient_type in recipient_types
+            )
+            session.add(HumanInputContentModel.new(workflow_run_id=run_id, form_id=form_id, message_id=message_id))
+    repository = SQLAlchemyExecutionExtraContentRepository(sqlite_session_factory)
+
+    def restored_tokens(surface: HumanInputSurface) -> list[str | None]:
+        contents = repository.get_by_message_ids(list(recipients_by_message), human_input_surface=surface)
+        tokens: list[str | None] = []
+        for [content] in contents:
+            assert isinstance(content, HumanInputContent)
+            assert content.form_definition is not None
+            tokens.append(content.form_definition.form_token)
+        return tokens
+
+    assert restored_tokens(HumanInputSurface.CONSOLE) == ["every-recipient:CONSOLE", None, "no-web-app:CONSOLE"]
+    web_app_tokens = ["every-recipient:STANDALO", "no-console:STANDALO", None]
+    assert restored_tokens(HumanInputSurface.WEB_APP) == web_app_tokens
+    assert restored_tokens(HumanInputSurface.SERVICE_API) == web_app_tokens

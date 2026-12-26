@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from enum import StrEnum
 from typing import Any, NamedTuple
 
 from core.workflow.nodes.human_input.entities import FormInputConfig, SelectInputConfig
@@ -11,35 +10,21 @@ from core.workflow.nodes.human_input.pause_reason import (
     HumanInputRequired,
     PauseReason,
 )
+from enums.human_input import HumanInputSurface
 from graphon.runtime.runtime_state_protocol import ReadOnlyVariablePool
 from graphon.variables import ArrayStringSegment
 from models.human_input import ApprovalChannel, RecipientType
 
-
-class HumanInputSurface(StrEnum):
-    """The access entry receiving a form response, independent of the run's origin."""
-
-    SERVICE_API = "service_api"
-    CONSOLE = "console"
-    OPENAPI = "openapi"
-    WEB_APP = "web_app"
-
-
-# Web App, Service API and OpenAPI responses expose only web-app recipients.
+# Each surface acts on exactly one recipient type, so a missing token is never
+# replaced by another recipient's token. CONSOLE is ordinary debugger and Explore
+# interaction; BACKSTAGE is the administrative link in run logs and pause details.
 # The public form endpoint also accepts email links; its admission rules are separate.
 ALLOWED_RECIPIENT_TYPES_BY_SURFACE: dict[HumanInputSurface, frozenset[RecipientType]] = {
     HumanInputSurface.SERVICE_API: frozenset({RecipientType.STANDALONE_WEB_APP}),
-    HumanInputSurface.CONSOLE: frozenset({RecipientType.CONSOLE, RecipientType.BACKSTAGE}),
+    HumanInputSurface.CONSOLE: frozenset({RecipientType.CONSOLE}),
+    HumanInputSurface.BACKSTAGE: frozenset({RecipientType.BACKSTAGE}),
     HumanInputSurface.OPENAPI: frozenset({RecipientType.STANDALONE_WEB_APP}),
     HumanInputSurface.WEB_APP: frozenset({RecipientType.STANDALONE_WEB_APP}),
-}
-
-# A single HITL form can have multiple recipient records; this shared priority
-# chooses a token after the response surface has restricted the recipients.
-_RECIPIENT_TOKEN_PRIORITY: dict[RecipientType, int] = {
-    RecipientType.BACKSTAGE: 0,
-    RecipientType.CONSOLE: 1,
-    RecipientType.STANDALONE_WEB_APP: 2,
 }
 
 
@@ -50,21 +35,6 @@ def is_recipient_type_allowed_for_surface(
     if recipient_type is None:
         return False
     return recipient_type in ALLOWED_RECIPIENT_TYPES_BY_SURFACE[surface]
-
-
-def get_preferred_form_token(
-    recipients: Sequence[tuple[RecipientType, str]],
-) -> str | None:
-    chosen_token: str | None = None
-    chosen_priority: int | None = None
-    for recipient_type, token in recipients:
-        priority = _RECIPIENT_TOKEN_PRIORITY.get(recipient_type)
-        if priority is None or not token:
-            continue
-        if chosen_priority is None or priority < chosen_priority:
-            chosen_priority = priority
-            chosen_token = token
-    return chosen_token
 
 
 class FormDisposition(NamedTuple):
@@ -87,14 +57,19 @@ def disposition_for_surface(
     """Select from existing recipients for an explicit response entry, without I/O.
 
     Only nonempty tokens allowed by the surface are actionable; an empty allowed
-    subset yields no token. Other recipients contribute approval channels.
+    subset yields no token. Other recipients contribute approval channels, except
+    channels the caller can already act on: Console and Backstage share one channel,
+    so a form with both recipients does not send a Console caller back to Console.
     """
     allowed = ALLOWED_RECIPIENT_TYPES_BY_SURFACE[surface]
     actionable = [(recipient_type, token) for recipient_type, token in recipients if recipient_type in allowed]
+    form_token = next((token for _, token in actionable if token), None)
+    covered_channels = {recipient_type.approval_channel for recipient_type, token in actionable if token}
     return FormDisposition(
-        form_token=get_preferred_form_token(actionable),
+        form_token=form_token,
         approval_channels=sorted(
             {recipient_type.approval_channel for recipient_type, _ in recipients if recipient_type not in allowed}
+            - covered_channels
         ),
     )
 

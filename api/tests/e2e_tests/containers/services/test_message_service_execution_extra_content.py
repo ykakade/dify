@@ -3,6 +3,7 @@ from __future__ import annotations
 import pytest
 from sqlalchemy.orm import Session, sessionmaker
 
+from core.workflow.human_input_policy import HumanInputSurface
 from models.human_input import HumanInputFormStatus
 from repositories.message_repository import MessageRepository
 from repositories.sqlalchemy_execution_extra_content_repository import SQLAlchemyExecutionExtraContentRepository
@@ -34,6 +35,7 @@ def test_pagination_returns_extra_contents(db_session_with_containers: Session) 
         conversation_id=fixture.conversation.id,
         first_id=None,
         limit=10,
+        human_input_surface=HumanInputSurface.CONSOLE,
     )
 
     assert pagination.data
@@ -83,6 +85,7 @@ def test_pagination_returns_waiting_human_input_extra_contents(db_session_with_c
         conversation_id=fixture.conversation.id,
         first_id=None,
         limit=10,
+        human_input_surface=HumanInputSurface.CONSOLE,
     )
 
     assert pagination.data

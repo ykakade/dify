@@ -20,6 +20,12 @@ export const humanInputRoutes: RouteObject = {
       },
     },
     {
+      path: 'human-input/backstage/:formToken',
+      lazy: {
+        Component: () => import('./human-input/backstage-form.route').then((m) => m.Component),
+      },
+    },
+    {
       path: 'human-input/:formToken',
       lazy: {
         Component: () => import('./human-input/console-form.route').then((m) => m.Component),

@@ -42,6 +42,14 @@ const zWorkflowNotActiveError = /* @__PURE__ */ (() =>
     }),
   ))()
 
+const zHumanInputFormExpiredError = /* @__PURE__ */ (() =>
+  zErrorResponse.and(
+    z.object({
+      code: z.literal('human_input_form_expired'),
+      status: z.literal(412),
+    }),
+  ))()
+
 const zHumanInputFormSubmittedError = /* @__PURE__ */ (() =>
   zErrorResponse.and(
     z.object({
@@ -58,14 +66,6 @@ const zInvalidFormDataError = /* @__PURE__ */ (() =>
     }),
   ))()
 
-const zHumanInputFormExpiredError = /* @__PURE__ */ (() =>
-  zErrorResponse.and(
-    z.object({
-      code: z.literal('human_input_form_expired'),
-      status: z.literal(412),
-    }),
-  ))()
-
 export const getErrors = {
   already_submitted: { status: 409, data: zAlreadySubmittedError },
   expired: { status: 410, data: zExpiredError },
@@ -79,6 +79,7 @@ export const postErrors = {
 }
 
 export const get2Errors = {
+  human_input_form_expired: { status: 412, data: zHumanInputFormExpiredError },
   human_input_form_submitted: { status: 412, data: zHumanInputFormSubmittedError },
 }
 

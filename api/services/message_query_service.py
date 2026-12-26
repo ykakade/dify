@@ -6,6 +6,7 @@ from typing import Protocol
 
 from pydantic import JsonValue
 
+from enums.human_input import HumanInputSurface
 from services.entities.message_entities import (
     ConsoleMessageRecord,
     MessageAccount,
@@ -72,7 +73,9 @@ class MessageFiles(Protocol):
 
 
 class MessageExtraContents(Protocol):
-    def get_by_message_ids(self, message_ids: Sequence[str]) -> list[list[dict[str, JsonValue]]]: ...
+    def get_by_message_ids(
+        self, message_ids: Sequence[str], *, human_input_surface: HumanInputSurface
+    ) -> list[list[dict[str, JsonValue]]]: ...
 
 
 class AgentReplyFiles(Protocol):
@@ -106,9 +109,12 @@ class MessageQueryService:
         conversation_id: str,
         first_id: str | None,
         limit: int,
+        human_input_surface: HumanInputSurface,
         installed_app: InstalledAppRef | None = None,
     ) -> MessagePage[MessageRecord]:
         """Read an actor's conversation; installed_app rechecks Explore ownership.
+
+        human_input_surface is the calling entry; restored forms expose only its token.
 
         Web and Service API pass no installation. A missing first_id reads the
         latest page, presented oldest first within that page.
@@ -125,7 +131,12 @@ class MessageQueryService:
             installed_app=installed_app,
         )
         return self._render_page(
-            page, tenant_id=app_owner_tenant_id, app_id=app_id, actor=actor, conversation_id=conversation_id
+            page,
+            tenant_id=app_owner_tenant_id,
+            app_id=app_id,
+            actor=actor,
+            conversation_id=conversation_id,
+            human_input_surface=human_input_surface,
         )
 
     def get_console_page(
@@ -153,6 +164,7 @@ class MessageQueryService:
             app_id=app_id,
             actor=MessageAccount(account_id),
             conversation_id=conversation_id,
+            human_input_surface=HumanInputSurface.CONSOLE,
         )
 
     def get_console_message(
@@ -172,7 +184,7 @@ class MessageQueryService:
             account_id=account_id,
             message_id=message_id,
         )
-        return self._render((source,), tenant_id=app_owner_tenant_id)[0]
+        return self._render((source,), tenant_id=app_owner_tenant_id, human_input_surface=HumanInputSurface.CONSOLE)[0]
 
     def _render_page[RecordT: MessageRecord](
         self,
@@ -182,9 +194,10 @@ class MessageQueryService:
         app_id: str,
         actor: MessageActor,
         conversation_id: str,
+        human_input_surface: HumanInputSurface,
     ) -> MessagePage[RecordT]:
         """Reissue cards after conversation admission, without persisting their expiring URLs."""
-        records = self._render(page.data, tenant_id=tenant_id)
+        records = self._render(page.data, tenant_id=tenant_id, human_input_surface=human_input_surface)
         turns = tuple(record.id for record in records if record.agent_calls)
         if turns and self._reply_files is not None:
             cards = self._reply_files.reply_files(
@@ -203,7 +216,11 @@ class MessageQueryService:
         )
 
     def _render[RecordT: MessageRecord](
-        self, sources: Sequence[MessageSource[RecordT]], *, tenant_id: str
+        self,
+        sources: Sequence[MessageSource[RecordT]],
+        *,
+        tenant_id: str,
+        human_input_surface: HumanInputSurface,
     ) -> tuple[RecordT, ...]:
         if not sources:
             return ()
@@ -220,5 +237,7 @@ class MessageQueryService:
             )
             records.append(replace(source.record, inputs=files.inputs, answer=files.answer, message_files=files.files))
 
-        contents = self._extra_contents.get_by_message_ids([record.id for record in records])
+        contents = self._extra_contents.get_by_message_ids(
+            [record.id for record in records], human_input_surface=human_input_surface
+        )
         return tuple(replace(record, extra_contents=items) for record, items in zip(records, contents, strict=True))

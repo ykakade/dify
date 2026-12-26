@@ -10164,7 +10164,7 @@ GET /console/api/form/human_input/<form_token>
 | Code | Description | Schema |
 | ---- | ----------- | ------ |
 | 200 | Success | **application/json**: [ConsoleHumanInputFormDefinitionResponse](#consolehumaninputformdefinitionresponse)<br> |
-| 412 | Precondition Failed | **application/json**: [HumanInputFormSubmittedError](#humaninputformsubmittederror)<br>[ErrorResponse](#errorresponse)<br> |
+| 412 | Precondition Failed | **application/json**: [HumanInputFormExpiredError](#humaninputformexpirederror)<br>[HumanInputFormSubmittedError](#humaninputformsubmittederror)<br>[ErrorResponse](#errorresponse)<br> |
 | default | Error | **application/json**: [ErrorResponse](#errorresponse)<br> |
 
 ### [POST] /form/human_input/{form_token}
@@ -28198,9 +28198,18 @@ Expose Console feature entry points only after account admission.
 
 #### ConsoleHumanInputFormDefinitionResponse
 
+Signed-in V1 form definition shared by ordinary Console and Backstage handling.
+
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
-| ConsoleHumanInputFormDefinitionResponse | object |  |  |
+| default_values | object |  | Yes |
+| display_in_ui | boolean |  | No |
+| expiration_time | integer |  | Yes |
+| form_content | string |  | Yes |
+| inputs | [ [FormInputConfig](#forminputconfig) ] |  | Yes |
+| node_title | string |  | No |
+| rendered_content | string |  | Yes |
+| user_actions | [ [UserActionConfig](#useractionconfig) ] |  | Yes |
 
 #### ConsoleHumanInputFormSubmitResponse
 

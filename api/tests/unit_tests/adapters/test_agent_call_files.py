@@ -24,6 +24,7 @@ from core.app.entities.app_invoke_entities import InvokeFrom as RuntimeInvokeFro
 from core.app.entities.queue_entities import QueueAgentCallEvent
 from core.app.entities.task_entities import AgentCallStreamResponse
 from core.app.task_pipeline.easy_ui_based_generate_task_pipeline import EasyUIBasedGenerateTaskPipeline
+from enums.human_input import HumanInputSurface
 from extensions.ext_storage import storage
 from extensions.storage.opendal_storage import OpenDALStorage
 from libs.datetime_utils import naive_utc_now
@@ -288,6 +289,7 @@ def test_composed_history_reissues_the_delivered_card_only_on_its_turn(
             conversation_id=reply.conversation_id,
             first_id=None,
             limit=10,
+            human_input_surface=HumanInputSurface.WEB_APP,
         ).data
     turns = {record.id: record for record in records}
     assert turns[reply.other_message_id].message_files == []

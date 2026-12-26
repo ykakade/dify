@@ -91,7 +91,10 @@ export const get2 = oc
   })
   .input(z.object({ params: zGetFormHumanInputByFormTokenPath }))
   .output(zGetFormHumanInputByFormTokenResponse)
-  .errors({ human_input_form_submitted: { status: 412, data: zHumanInputFormSubmittedError } })
+  .errors({
+    human_input_form_expired: { status: 412, data: zHumanInputFormExpiredError },
+    human_input_form_submitted: { status: 412, data: zHumanInputFormSubmittedError },
+  })
 
 /**
  * Submit human input form by form token

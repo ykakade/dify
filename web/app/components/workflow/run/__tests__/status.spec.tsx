@@ -226,7 +226,7 @@ describe('Status', () => {
               type: 'human_input',
               form_id: 'form-1',
               form_version: '1',
-              backstage_input_url: 'https://example.com/form/legacy-token',
+              backstage_input_url: 'https://example.com/human-input/backstage/legacy-token',
             },
           },
           {
@@ -245,7 +245,7 @@ describe('Status', () => {
 
     render(<Status status="paused" workflowRunId="run-4" />)
     await screen.findByRole('link', {
-      name: 'https://example.com/form/legacy-token common.operation.opensInNewTab',
+      name: 'https://example.com/human-input/backstage/legacy-token common.operation.opensInNewTab',
     })
 
     expect(
@@ -256,9 +256,9 @@ describe('Status', () => {
     ).toBeInTheDocument()
     expect(
       screen.getByRole('link', {
-        name: 'https://example.com/form/legacy-token common.operation.opensInNewTab',
+        name: 'https://example.com/human-input/backstage/legacy-token common.operation.opensInNewTab',
       }),
-    ).toHaveAttribute('href', 'https://example.com/form/legacy-token')
+    ).toHaveAttribute('href', 'https://example.com/human-input/backstage/legacy-token')
     expect(
       screen.getByRole('link', {
         name: '/dify/human-input/console-token common.operation.opensInNewTab',
@@ -269,12 +269,12 @@ describe('Status', () => {
   it.each<{ formVersion?: '1' | '2'; backstageURL: string; destination: string }>([
     {
       formVersion: '1',
-      backstageURL: 'https://webapp.example.com/form/legacy-token',
-      destination: 'https://webapp.example.com/form/legacy-token',
+      backstageURL: 'https://console.example.com/human-input/backstage/legacy-token',
+      destination: 'https://console.example.com/human-input/backstage/legacy-token',
     },
     {
-      backstageURL: '/dify/form/legacy-token?source=run',
-      destination: '/dify/form/legacy-token?source=run',
+      backstageURL: '/dify/human-input/backstage/legacy-token',
+      destination: '/dify/human-input/backstage/legacy-token',
     },
     {
       formVersion: '2',
@@ -335,7 +335,7 @@ describe('Status', () => {
               type: 'human_input',
               form_id: 'legacy',
               form_version: '1',
-              backstage_input_url: 'https://example.com/form/legacy',
+              backstage_input_url: 'https://example.com/human-input/backstage/legacy',
             },
           },
           {
@@ -354,9 +354,9 @@ describe('Status', () => {
     render(<Status status="paused" workflowRunId="run" />)
     expect(
       await screen.findByRole('link', {
-        name: 'https://example.com/form/legacy common.operation.opensInNewTab',
+        name: 'https://example.com/human-input/backstage/legacy common.operation.opensInNewTab',
       }),
-    ).toHaveAttribute('href', 'https://example.com/form/legacy')
+    ).toHaveAttribute('href', 'https://example.com/human-input/backstage/legacy')
     expect(screen.getByText('share.humanInputV2.unavailable')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /v2-token/ })).not.toBeInTheDocument()
   })
