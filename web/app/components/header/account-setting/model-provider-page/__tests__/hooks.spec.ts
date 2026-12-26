@@ -435,6 +435,23 @@ describe('hooks', () => {
       expect(result.current.isLoading).toBe(false)
     })
 
+    it('features the OpenAI-compatible plugin once and removes it after installation', () => {
+      const compatible = { plugin_id: 'langgenius/openai_api_compatible', type: 'plugin' }
+      const others = createMockPlugins()
+      ;(useMarketplacePluginsByCollectionId as Mock).mockReturnValue({
+        plugins: [...others, compatible],
+        isLoading: false,
+      })
+      ;(useMarketplacePlugins as Mock).mockReturnValue(searchResult([compatible]))
+      const { result, rerender } = renderHook(
+        (ids: string[]) => useMarketplaceAllPlugins('', ids),
+        { initialProps: [] as string[] },
+      )
+      expect(result.current.plugins).toEqual([compatible, ...others])
+      rerender([compatible.plugin_id])
+      expect(result.current.plugins).toEqual(others)
+    })
+
     it('should exclude installed providers', () => {
       const collectionPlugins = [
         { plugin_id: 'openai', type: 'plugin' },

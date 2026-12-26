@@ -367,9 +367,36 @@ class TestModelProviderModelCredentialApi:
             app.test_request_context("/", json=payload),
             patch("controllers.console.workspace.models.ModelProviderService"),
         ):
-            result, status = method(api, ParserCreateCredential.model_validate(payload), "tenant1", "openai")
+            result, status = method(
+                api, ParserCreateCredential.model_validate(payload), "tenant1", make_account(), "openai"
+            )
 
         assert status == 201
+
+    @pytest.mark.parametrize("denied", [RBACPermission.CREDENTIAL_USE, RBACPermission.CREDENTIAL_MANAGE])
+    def test_copy_connection_requires_both_permissions(self, app: Flask, denied: RBACPermission) -> None:
+        api = ModelProviderModelCredentialApi()
+        payload = ParserCreateCredential(
+            model="new",
+            model_type=ModelType.LLM,
+            credentials={},
+            source_credential_id="31f11b18-cd4d-477b-8b55-482092fbcfa2",
+        )
+        with (
+            app.test_request_context("/"),
+            patch("controllers.common.rbac.checks.dify_config") as config,
+            patch(
+                "controllers.common.rbac.checks.may_use_resource",
+                side_effect=lambda *_args, scene, **_kwargs: scene != denied,
+            ),
+            patch("controllers.console.workspace.models.ModelProviderService") as service,
+        ):
+            config.RBAC_ENABLED = True
+            with pytest.raises(Forbidden):
+                unwrap(api.post)(
+                    api, payload, "tenant1", make_account(), "langgenius/openai_api_compatible/openai_api_compatible"
+                )
+            service.assert_not_called()
 
     def test_get_empty_credentials(self, sqlite_session: Session, lb_fixture: _ModelLoadBalancingFixture) -> None:
         api = ModelProviderModelCredentialApi(

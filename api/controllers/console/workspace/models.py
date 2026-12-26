@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 
 from controllers.common.fields import SimpleResultResponse, ValidationResultResponse
-from controllers.common.rbac import RBACCheck, Workspace
+from controllers.common.rbac import RBACCheck, Workspace, enforce_rbac_checks
 from controllers.common.schema import (
     query_params_from_model,
     register_enum_models,
@@ -106,6 +106,15 @@ class ParserCredentialBase(BaseModel):
 class ParserCreateCredential(ParserCredentialBase):
     name: str | None = Field(default=None, max_length=30)
     credentials: dict[str, Any]
+    source_credential_id: str | None = Field(
+        default=None, description="Copy the active OpenAI-compatible connection of another model."
+    )
+
+    @field_validator("source_credential_id")
+    @classmethod
+    def validate_source_credential_id(cls, value: str | None) -> str | None:
+        """Accept an omitted source or validate the selected credential UUID before lookup."""
+        return uuid_value(value) if value is not None else None
 
 
 class ParserUpdateCredential(ParserCredentialBase):
@@ -431,13 +440,22 @@ class ModelProviderModelCredentialApi(Resource):
     @is_admin_or_owner_required
     @rbac_permission_required(RBACCheck(RBACPermission.CREDENTIAL_CREATE, Workspace()))
     @account_initialization_required
+    @with_current_user
     @with_current_tenant_id
     @model_validate(ParserCreateCredential)
-    def post(self, req_data: ParserCreateCredential, tenant_id: str, provider: str):
+    def post(self, req_data: ParserCreateCredential, tenant_id: str, user: Account, provider: str):
+        """Create a model credential, optionally copying an authorized OpenAI-compatible connection."""
+        if req_data.source_credential_id is not None:
+            for permission in (RBACPermission.CREDENTIAL_USE, RBACPermission.CREDENTIAL_MANAGE):
+                enforce_rbac_checks(
+                    tenant_id=tenant_id, account_id=user.id, checks=[RBACCheck(permission, Workspace())]
+                )
+
         model_provider_service = ModelProviderService()
 
         try:
             model_provider_service.create_model_credential(
+                source_credential_id=req_data.source_credential_id,
                 tenant_id=tenant_id,
                 provider=provider,
                 model=req_data.model,

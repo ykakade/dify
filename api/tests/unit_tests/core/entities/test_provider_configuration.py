@@ -59,6 +59,7 @@ from models.provider import (
     TenantPreferredModelProvider,
 )
 from models.provider_ids import ModelProviderID
+from services.model_provider.service import ModelProviderService
 
 
 @pytest.mark.parametrize(
@@ -146,6 +147,63 @@ def _build_custom_provider_configuration(
         ],
     )
     return configuration
+
+
+def _compatible_configuration() -> ProviderConfiguration:
+    configuration = _build_custom_provider_configuration(
+        provider_name="langgenius/openai_api_compatible/openai_api_compatible"
+    )
+    configuration.custom_configuration.models = [
+        CustomModelConfiguration(
+            model="old",
+            model_type=ModelType.LLM,
+            current_credential_id="source",
+            current_credential_name="Model Studio",
+            credentials={
+                "endpoint_url": "https://models.example/v1",
+                "api_key": "secret",
+                "endpoint_model_name": "old",
+                "context_size": 1024,
+            },
+        )
+    ]
+    return configuration
+
+
+def test_connection_reuse_preserves_only_endpoint_and_key_and_leaves_source_unchanged() -> None:
+    configuration = _compatible_configuration()
+    original = configuration.custom_configuration.model_copy(deep=True)
+    with patch("core.helper.credential_utils.check_credential_policy_compliance") as check:
+        credentials, name = configuration.reuse_openai_compatible_connection("source", {"context_size": 8192})
+    assert name == "Model Studio"
+    assert credentials == {"endpoint_url": "https://models.example/v1", "api_key": "secret", "context_size": 8192}
+    assert check.call_args.kwargs["credential_id"] == "source"
+    assert configuration.custom_configuration == original
+
+
+@pytest.mark.parametrize("field", ["endpoint_url", "rerank_endpoint_url", "api_key"])
+def test_connection_reuse_rejects_overrides(field: str) -> None:
+    with pytest.raises(ValueError, match="Cannot override"):
+        _compatible_configuration().reuse_openai_compatible_connection("source", {field: "override"})
+
+
+def test_connection_reuse_requires_an_active_source_in_the_current_provider() -> None:
+    configuration = _compatible_configuration()
+    with pytest.raises(ValueError, match="unavailable"):
+        configuration.reuse_openai_compatible_connection("other-workspace", {})
+    with pytest.raises(ValueError, match="OpenAI-compatible"):
+        _build_custom_provider_configuration().reuse_openai_compatible_connection("source", {})
+    configuration.model_settings = [ModelSettings(model="old", model_type=ModelType.LLM, enabled=False)]
+    with pytest.raises(ValueError, match="disabled"):
+        configuration.reuse_openai_compatible_connection("source", {})
+
+
+def test_connection_reuse_stops_on_credential_policy_failure() -> None:
+    with (
+        patch("core.helper.credential_utils.check_credential_policy_compliance", side_effect=ValueError("restricted")),
+        pytest.raises(ValueError, match="restricted"),
+    ):
+        _compatible_configuration().reuse_openai_compatible_connection("source", {})
 
 
 def _build_ai_model(name: str, *, model_type: ModelType = ModelType.LLM) -> AIModelEntity:
@@ -1343,6 +1401,47 @@ class TestEntitiesProviderConfigurationCases:
             "credentials": {"openai_api_key": "enc-secret"},
         }
         assert caplog.messages.count("Failed to decrypt model credential secret variable openai_api_key") == 1
+
+    @staticmethod
+    def test_add_model_on_saved_connection_validates_and_encrypts_for_new_model(
+        sqlite_provider_session: Session,
+    ) -> None:
+        configuration = _compatible_configuration()
+        configuration.provider.model_credential_schema = ModelCredentialSchema(
+            model=FieldModelSchema(label=I18nObject(en_US="Model")),
+            credential_form_schemas=[
+                _credential_field("api_key", FormType.SECRET_INPUT),
+                _credential_field("endpoint_url", FormType.TEXT_INPUT),
+            ],
+        )
+        assembly = PluginModelAssembly(tenant_id=configuration.tenant_id)
+        with (
+            patch.object(ModelProviderService, "_get_provider_configuration", return_value=configuration),
+            patch("core.helper.credential_utils.check_credential_policy_compliance"),
+            patch("core.entities.provider_configuration.create_plugin_model_assembly", return_value=assembly),
+            patch.object(assembly.model_provider_factory, "get_model_provider", return_value=configuration.provider),
+            patch.object(assembly.model_runtime, "validate_model_credentials") as validate,
+            patch("core.entities.provider_configuration.encrypter.encrypt_token", side_effect=_encrypted),
+            _mock_cache_boundaries(),
+        ):
+            created = ModelProviderService().create_model_credential(
+                tenant_id=configuration.tenant_id,
+                provider=configuration.provider.provider,
+                model_type=ModelType.LLM,
+                model="Qwen/latest-2.5",
+                credentials={},
+                credential_name=None,
+                source_credential_id="source",
+            )
+        assert validate.call_args.kwargs["model"] == "Qwen/latest-2.5"
+        saved = sqlite_provider_session.get(ProviderModelCredential, created)
+        assert saved is not None
+        assert saved.model_name == "Qwen/latest-2.5"
+        assert saved.credential_name == "Model Studio"
+        assert json.loads(saved.encrypted_config) == {
+            "endpoint_url": "https://models.example/v1",
+            "api_key": "encrypted(tenant-1, secret)",
+        }
 
     @staticmethod
     def test_create_update_and_delete_custom_model_credential(sqlite_provider_session: Session) -> None:

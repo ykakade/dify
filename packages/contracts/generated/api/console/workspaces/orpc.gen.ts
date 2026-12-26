@@ -2557,6 +2557,9 @@ export const get35 = oc
   )
   .output(zGetWorkspacesCurrentModelProvidersByProviderModelsCredentialsResponse)
 
+/**
+ * Create a model credential, optionally copying an authorized OpenAI-compatible connection
+ */
 export const post35 = oc
   .route({
     inputStructure: 'detailed',
@@ -2564,6 +2567,8 @@ export const post35 = oc
     operationId: 'postWorkspacesCurrentModelProvidersByProviderModelsCredentials',
     path: '/workspaces/current/model-providers/{provider}/models/credentials',
     successStatus: 201,
+    summary:
+      'Create a model credential, optionally copying an authorized OpenAI-compatible connection',
     tags: ['console'],
   })
   .input(

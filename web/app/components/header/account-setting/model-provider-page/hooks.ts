@@ -17,6 +17,7 @@ import { reportRequestError } from '@/app/query-error-toast'
 import { getModelLanguage } from '@/i18n/metadata'
 import { consoleQuery } from '@/service/console'
 import { ModelStatusEnum, ModelTypeEnum } from './declarations'
+import { openAICompatiblePlugin } from './openai-compatible'
 import { modelProviderDetailsQueryOptions } from './query-options'
 
 export const useLanguage = () => {
@@ -200,10 +201,17 @@ export const useMarketplaceAllPlugins = (
   const foundPlugins = data?.pages.flatMap((page) => page.plugins) ?? []
   const offeredPlugins = searchText ? foundPlugins : [...collectionPlugins, ...foundPlugins]
 
+  const plugins = uniqBy(enabled ? offeredPlugins : [], ({ plugin_id }) => plugin_id).filter(
+    ({ plugin_id, type }) => type !== 'bundle' && !installedPluginIds?.includes(plugin_id),
+  )
+  // Surface the generic endpoint alongside pinned providers without changing search relevance.
+  if (!searchText) {
+    const index = plugins.findIndex(({ plugin_id }) => plugin_id === openAICompatiblePlugin)
+    if (index > 0) plugins.unshift(...plugins.splice(index, 1))
+  }
+
   return {
-    plugins: uniqBy(enabled ? offeredPlugins : [], ({ plugin_id }) => plugin_id).filter(
-      ({ plugin_id, type }) => type !== 'bundle' && !installedPluginIds?.includes(plugin_id),
-    ),
+    plugins,
     isLoading: enabled && (isCollectionLoading || isSearchLoading),
     isLoadingError,
     refetch,

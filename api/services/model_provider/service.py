@@ -672,6 +672,7 @@ class ModelProviderService:
         model: str,
         credentials: dict[str, Any],
         credential_name: str | None,
+        source_credential_id: str | None = None,
     ) -> str:
         """
         create and save model credentials.
@@ -682,9 +683,14 @@ class ModelProviderService:
         :param model: model name
         :param credentials: model credentials dict
         :param credential_name: credential name
+        :param source_credential_id: optional active connection in this workspace, authorized by the caller
         :return:
         """
         provider_configuration = self._get_provider_configuration(tenant_id, provider)
+        if source_credential_id is not None:
+            credentials, credential_name = provider_configuration.reuse_openai_compatible_connection(
+                source_credential_id, credentials
+            )
         return provider_configuration.create_custom_model_credential(
             model_type=ModelType(model_type),
             model=model,

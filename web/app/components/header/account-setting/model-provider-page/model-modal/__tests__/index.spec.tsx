@@ -268,6 +268,111 @@ it('shows a skeleton without a spinner while loading existing credentials for ad
 const press = async (user: ReturnType<typeof userEvent.setup>, name: string | RegExp) =>
   user.click(await screen.findByRole('button', { name }))
 
+function compatibleProvider() {
+  const provider = createCredentialProvider({
+    provider: 'langgenius/openai_api_compatible/openai_api_compatible',
+  })
+  provider.custom_configuration.custom_models = [
+    { ...customModel, current_credential_id: 'source', current_credential_name: 'Model Studio' },
+    { ...customModel, model: 'removed' },
+  ]
+  provider.model_credential_schema?.credential_form_schemas.push({
+    name: 'endpoint_url',
+    variable: 'endpoint_url',
+    label: { en_US: 'Base URL', zh_Hans: 'Base URL' },
+    type: FormTypeEnum.textInput,
+    required: true,
+    show_on: [],
+  })
+  return provider
+}
+
+it.each(['credential.manage', 'credential.use'])(
+  'hides saved connections without %s',
+  async (missing) => {
+    renderCredentialComponent(<ProviderModels />, {
+      workspacePermissionKeys: ['credential.create', 'credential.use', 'credential.manage'].filter(
+        (key) => key !== missing,
+      ),
+    })
+    act(() =>
+      modelCredentialDialog.openWithPayload({ type: 'new-model', provider: compatibleProvider() }),
+    )
+    expect(await screen.findByLabelText(/API key/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /addNewModelCredential/ })).not.toBeInTheDocument()
+  },
+)
+
+it('does not offer credentials from other provider plugins', async () => {
+  const provider = compatibleProvider()
+  provider.provider = 'other/openai_api_compatible/openai_api_compatible'
+  renderModal({ type: 'new-model', provider })
+  expect(await screen.findByLabelText(/API key/)).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /addNewModelCredential/ })).not.toBeInTheDocument()
+})
+
+it('registers the exact model ID with a saved connection without sending draft secrets or URLs', async () => {
+  const user = userEvent.setup()
+  const provider = compatibleProvider()
+  renderModal({ type: 'new-model', provider })
+  await fill(user)
+  await user.type(screen.getByRole('textbox', { name: /Base URL/ }), 'https://draft.example')
+  await user.type(screen.getByRole('textbox', { name: /Model/ }), 'Qwen/latest-2.5')
+  await press(user, /addNewModelCredential/)
+  expect(screen.queryByText(/removed/)).not.toBeInTheDocument()
+  await press(user, /Model Studio \(gpt-4\)/)
+  expect(screen.queryByLabelText(/API key/)).not.toBeInTheDocument()
+  expect(screen.queryByRole('textbox', { name: /Base URL/ })).not.toBeInTheDocument()
+  await user.click(screen.getByRole('combobox', { name: 'Model Type' }))
+  await user.click(screen.getByRole('option', { name: 'LLM' }))
+  await press(user, 'common.operation.add')
+  await waitFor(() =>
+    expect(requests.model).toHaveBeenCalledExactlyOnceWith({
+      params: { provider: provider.provider },
+      body: {
+        model: 'Qwen/latest-2.5',
+        model_type: 'llm',
+        source_credential_id: 'source',
+        credentials: { __model_name: 'Qwen/latest-2.5', __model_type: 'llm' },
+      },
+    }),
+  )
+  expect(requests.modelGet).not.toHaveBeenCalled()
+})
+
+it('restores the new connection fields and validates them when switching back', async () => {
+  const user = userEvent.setup()
+  renderModal({ type: 'new-model', provider: compatibleProvider() })
+  await press(user, /addNewModelCredential/)
+  await press(user, /Model Studio/)
+  await press(user, /Model Studio/)
+  await press(user, /addNewModelCredential/)
+  await fill(user)
+  await user.type(screen.getByRole('textbox', { name: /Model/ }), 'new-model')
+  await user.click(screen.getByRole('combobox', { name: 'Model Type' }))
+  await user.click(screen.getByRole('option', { name: 'LLM' }))
+  await press(user, 'common.operation.add')
+  expect(requests.model).not.toHaveBeenCalled()
+  await user.type(screen.getByRole('textbox', { name: /Base URL/ }), 'https://models.example/v1')
+  await press(user, 'common.operation.add')
+  await waitFor(() =>
+    expect(requests.model).toHaveBeenCalledExactlyOnceWith({
+      params: { provider: 'langgenius/openai_api_compatible/openai_api_compatible' },
+      body: {
+        model: 'new-model',
+        model_type: 'llm',
+        name: 'My credential',
+        credentials: {
+          __model_name: 'new-model',
+          __model_type: 'llm',
+          api_key: 'secret',
+          endpoint_url: 'https://models.example/v1',
+        },
+      },
+    }),
+  )
+})
+
 it('adds a model with a new credential for that model, and says so', async () => {
   const success = vi.spyOn(toast, 'success').mockReturnValue('')
   const user = userEvent.setup()

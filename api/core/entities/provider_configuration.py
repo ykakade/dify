@@ -1228,6 +1228,35 @@ class ProviderConfiguration(BaseModel):
 
         return validated_credentials
 
+    def reuse_openai_compatible_connection(
+        self, credential_id: str, model_settings: dict[str, Any]
+    ) -> tuple[dict[str, Any], str]:
+        """Resolve an active connection from this workspace for a caller authorized to manage credentials.
+
+        Return a fresh validation payload and the saved name. Never send a saved key to a caller-supplied
+        endpoint, or copy model overrides. Reject missing, disabled or policy-restricted sources before use.
+        """
+        if self.provider.provider != "langgenius/openai_api_compatible/openai_api_compatible":
+            raise ValueError("Connection reuse requires the OpenAI-compatible provider.")
+        if {"api_key", "endpoint_url", "rerank_endpoint_url"}.intersection(model_settings):
+            raise ValueError("Cannot override the URL or API key of a saved connection.")
+
+        source = next(
+            (item for item in self.custom_configuration.models if item.current_credential_id == credential_id),
+            None,
+        )
+        if not source or not source.current_credential_name or not source.credentials:
+            raise ValueError("Saved connection is unavailable.")
+        self._require_model_enabled(source.model_type, source.model)
+        self._check_credential_policy_once(credential_id)
+        if not source.credentials.get("endpoint_url"):
+            raise ValueError("Saved connection has no endpoint URL.")
+
+        credentials = {**model_settings, "endpoint_url": source.credentials["endpoint_url"]}
+        if "api_key" in source.credentials:
+            credentials["api_key"] = source.credentials["api_key"]
+        return credentials, source.current_credential_name
+
     def create_custom_model_credential(
         self, model_type: ModelType, model: str, credentials: dict[str, Any], credential_name: str | None
     ) -> str:
