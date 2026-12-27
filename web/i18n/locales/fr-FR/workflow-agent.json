@@ -78,6 +78,9 @@
   "nodes.agent.task.placeholder": "Décrivez ce que cet agent doit faire...",
   "nodes.agent.task.textVariableCharacterLimit": "L’agent reçoit au maximum les {{limit}} premiers caractères de chaque variable de texte référencée. Le texte saisi ou collé ici est envoyé séparément comme instructions de la tâche.",
   "nodes.agent.task.tooltip": "Ce que l’agent doit faire à cette étape.",
+  "nodes.agent.toolParameterBindings.add": "Lier un paramètre d’outil",
+  "nodes.agent.toolParameterBindings.description": "Renseignez les paramètres des outils à partir de variables du workflow. Le modèle ne peut ni voir ni modifier ces valeurs.",
+  "nodes.agent.toolParameterBindings.empty": "Aucun paramètre d’outil correspondant",
   "nodes.agent.toolbox": "boîte à outils",
   "nodes.agent.unsupportedStrategy": "Stratégie non soutenue"
 }

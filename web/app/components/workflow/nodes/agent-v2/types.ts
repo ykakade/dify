@@ -2,6 +2,7 @@ import type {
   DeclaredOutputConfig,
   WorkflowNodeJobConfig,
   WorkflowOutputRoutes,
+  WorkflowToolParameterBinding,
 } from '@dify/contracts/api/console/apps/types.gen'
 import type { AgentBinding } from '@/app/components/workflow/block-selector/types'
 import type { CommonNodeType } from '@/app/components/workflow/types'
@@ -19,6 +20,7 @@ export type AgentV2NodeType = CommonNodeType &
     agent_output_routes?: WorkflowOutputRoutes
     agent_node_kind: 'dify_agent'
     agent_task?: string
+    agent_tool_parameter_bindings?: WorkflowToolParameterBinding[]
     version: '2'
   }
 

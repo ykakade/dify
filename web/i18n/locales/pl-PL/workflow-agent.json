@@ -78,6 +78,9 @@
   "nodes.agent.task.placeholder": "Opisz, co ma robić ten agent…",
   "nodes.agent.task.textVariableCharacterLimit": "Agent otrzymuje maksymalnie {{limit}} początkowych znaków każdej zmiennej tekstowej, do której się odwołano. Tekst wpisany lub wklejony tutaj jest wysyłany osobno jako instrukcje zadania.",
   "nodes.agent.task.tooltip": "Co agent powinien zrobić na tym etapie.",
+  "nodes.agent.toolParameterBindings.add": "Powiąż parametr narzędzia",
+  "nodes.agent.toolParameterBindings.description": "Wypełnij parametry narzędzi wartościami zmiennych przepływu pracy. Model nie widzi tych wartości i nie może ich zmienić.",
+  "nodes.agent.toolParameterBindings.empty": "Brak pasujących parametrów narzędzi",
   "nodes.agent.toolbox": "skrzynka z narzędziami",
   "nodes.agent.unsupportedStrategy": "Nieobsługiwana strategia"
 }

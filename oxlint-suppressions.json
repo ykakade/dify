@@ -3066,7 +3066,7 @@
   },
   "web/app/components/workflow/hooks/use-checklist.ts": {
     "dify/feature-boundary": {
-      "count": 6
+      "count": 4
     }
   },
   "web/app/components/workflow/hooks/use-dynamic-test-run-options.tsx": {

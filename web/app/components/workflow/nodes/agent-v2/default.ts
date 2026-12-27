@@ -4,6 +4,7 @@ import type { AgentV2NodeType } from './types'
 import { BlockEnum } from '../../types'
 import { genNodeMetaData } from '../../utils/gen-node-meta-data'
 import { getAgentTaskVariableError } from './task-variables'
+import { isCompleteToolParameterBinding } from './tool-parameter-bindings'
 import { hasValidAgentBinding } from './types'
 
 const metaData = genNodeMetaData({
@@ -19,6 +20,8 @@ const nodeDefault: NodeDefault<AgentV2NodeType> = {
       binding_type: 'inline_agent',
     },
     agent_node_kind: 'dify_agent',
+    // The server keeps saved bindings when this is absent, so undoing the first one needs a value.
+    agent_tool_parameter_bindings: [],
     version: '2',
   },
   checkValid(payload, t: TFunction<['workflow']>) {
@@ -45,6 +48,17 @@ const nodeDefault: NodeDefault<AgentV2NodeType> = {
         errorMessage: t(($) => $['errorMsg.fieldRequired'], {
           ns: 'workflow',
           field: t(($) => $['nodes.agent.outputRoutes.title'], { ns: 'workflow' }),
+        }),
+      }
+
+    if (
+      payload.agent_tool_parameter_bindings?.some((item) => !isCompleteToolParameterBinding(item))
+    )
+      return {
+        isValid: false,
+        errorMessage: t(($) => $['errorMsg.fieldRequired'], {
+          ns: 'workflow',
+          field: t(($) => $['nodes.agent.toolParameterBindings.title'], { ns: 'workflow' }),
         }),
       }
 

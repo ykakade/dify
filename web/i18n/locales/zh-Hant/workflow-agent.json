@@ -78,6 +78,9 @@
   "nodes.agent.task.placeholder": "描述這個 Agent 要完成的任務...",
   "nodes.agent.task.textVariableCharacterLimit": "Agent 最多讀取每個引用文字變數的前 {{limit}} 個字元。直接輸入或貼到這裡的文字會作為任務指令另行傳送。",
   "nodes.agent.task.tooltip": "Agent 在該步驟要完成的任務。",
+  "nodes.agent.toolParameterBindings.add": "綁定工具參數",
+  "nodes.agent.toolParameterBindings.description": "使用工作流程變數填入工具參數。模型無法檢視或變更這些值。",
+  "nodes.agent.toolParameterBindings.empty": "沒有符合的工具參數",
   "nodes.agent.toolbox": "工具箱",
   "nodes.agent.unsupportedStrategy": "不支援的策略"
 }

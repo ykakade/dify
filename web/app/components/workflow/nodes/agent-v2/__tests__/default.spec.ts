@@ -174,6 +174,30 @@ describe('agent/default', () => {
     expect(result.isValid).toBe(valid)
   })
 
+  it.each([
+    { selector: undefined, valid: false },
+    { selector: [], valid: false },
+    { selector: ['start'], valid: false },
+    { selector: ['start', 'student_id'], valid: true },
+  ])('requires a variable for each tool parameter binding: %j', ({ selector, valid }) => {
+    const result = nodeDefault.checkValid(
+      createPayload({
+        agent_tool_parameter_bindings: [
+          {
+            provider_type: 'api',
+            provider_id: 'grades',
+            tool_name: 'lookup_grades',
+            parameter_name: 'student_id',
+            value_selector: selector,
+          },
+        ],
+      }),
+      t,
+    )
+
+    expect(result.isValid).toBe(valid)
+  })
+
   it('identifies version 2 agent data as Agent v2', () => {
     expect(isAgentV2NodeData(createPayload({ type: BlockEnum.Agent }))).toBe(true)
     const legacyAgent = {

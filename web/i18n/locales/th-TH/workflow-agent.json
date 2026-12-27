@@ -78,6 +78,9 @@
   "nodes.agent.task.placeholder": "อธิบายสิ่งที่ Agent นี้ควรทำ...",
   "nodes.agent.task.textVariableCharacterLimit": "Agent จะได้รับอักขระไม่เกิน {{limit}} ตัวแรกจากตัวแปรข้อความแต่ละตัวที่อ้างอิง ข้อความที่พิมพ์หรือวางที่นี่จะถูกส่งแยกต่างหากในฐานะคำสั่งของงาน",
   "nodes.agent.task.tooltip": "สิ่งที่ Agent ควรทำในขั้นตอนนี้",
+  "nodes.agent.toolParameterBindings.add": "ผูกพารามิเตอร์ของเครื่องมือ",
+  "nodes.agent.toolParameterBindings.description": "กำหนดค่าพารามิเตอร์ของเครื่องมือจากตัวแปรเวิร์กโฟลว์ โมเดลไม่สามารถดูหรือเปลี่ยนค่าเหล่านี้ได้",
+  "nodes.agent.toolParameterBindings.empty": "ไม่พบพารามิเตอร์ของเครื่องมือที่ตรงกัน",
   "nodes.agent.toolbox": "เครื่อง มือ",
   "nodes.agent.unsupportedStrategy": "กลยุทธ์ที่ไม่รองรับ"
 }

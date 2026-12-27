@@ -327,6 +327,7 @@
   "nodes.agent.task.unsupportedVariables": "Hapus {{variables}} dari tugas agen. Anda hanya dapat merujuk pada keluaran node sebelumnya. Agen menerima sys.query dan sys.files secara otomatis. Untuk meneruskan sys.user_id, gunakan node Templat dan rujuk keluarannya.",
   "nodes.agent.toolNotAuthorizedTooltip": "{{tool}} tidak diotorisasi",
   "nodes.agent.toolNotInstallTooltip": "{{tool}} tidak terpasang",
+  "nodes.agent.toolParameterBindings.title": "Parameter alat",
   "nodes.answer.answer": "Menjawab",
   "nodes.assigner.assignedVariable": "Variabel yang Ditetapkan",
   "nodes.assigner.variable": "Variabel",

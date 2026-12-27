@@ -7567,6 +7567,7 @@ export default interface Resources {
     'nodes.agent.task.unsupportedVariables': 'Remove {{variables}} from the agent task. You can only reference upstream node outputs. The agent receives sys.query and sys.files automatically. To pass sys.user_id, use a Template node and reference its output.'
     'nodes.agent.toolNotAuthorizedTooltip': '{{tool}} is not authorized'
     'nodes.agent.toolNotInstallTooltip': '{{tool}} is not installed'
+    'nodes.agent.toolParameterBindings.title': 'Tool Parameters'
     'nodes.answer.answer': 'Answer'
     'nodes.assigner.assignedVariable': 'Assigned Variable'
     'nodes.assigner.variable': 'Variable'
@@ -8107,6 +8108,9 @@ export default interface Resources {
     'nodes.agent.task.placeholder': 'Describe what this agent should do...'
     'nodes.agent.task.textVariableCharacterLimit': 'The agent receives up to {{limit}} characters from each referenced text variable. Text you type or paste here is sent separately as task instructions.'
     'nodes.agent.task.tooltip': 'What the agent should do at this step.'
+    'nodes.agent.toolParameterBindings.add': 'Bind a tool parameter'
+    'nodes.agent.toolParameterBindings.description': "Fill tool parameters from workflow variables. The model can't see or change these values."
+    'nodes.agent.toolParameterBindings.empty': 'No matching tool parameters'
     'nodes.agent.toolbox': 'toolbox'
     'nodes.agent.unsupportedStrategy': 'Unsupported strategy'
   }

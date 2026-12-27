@@ -327,6 +327,7 @@
   "nodes.agent.task.unsupportedVariables": "Удалите {{variables}} из задачи агента. Ссылаться можно только на выходные данные предыдущих узлов. Агент автоматически получает sys.query и sys.files. Чтобы передать sys.user_id, используйте узел «Шаблон» и сошлитесь на его выходные данные.",
   "nodes.agent.toolNotAuthorizedTooltip": "{{tool}} не авторизован",
   "nodes.agent.toolNotInstallTooltip": "{{tool}} не установлен",
+  "nodes.agent.toolParameterBindings.title": "Параметры инструментов",
   "nodes.answer.answer": "Ответ",
   "nodes.assigner.assignedVariable": "Назначенная переменная",
   "nodes.assigner.variable": "Переменная",

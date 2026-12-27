@@ -12,7 +12,7 @@ import { basePath } from '@/utils/var'
 import {
   createAgentToolProviderCatalog,
   getAgentProviderToolIcon,
-} from '../../tool-provider-catalog'
+} from '../../../tool-provider-catalog'
 
 type ProviderTool = Extract<AgentTool, { kind: 'provider' }>
 

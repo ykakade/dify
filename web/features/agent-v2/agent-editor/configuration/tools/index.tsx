@@ -1,7 +1,7 @@
 import type { AlertDialogHandle } from '@langgenius/dify-ui/alert-dialog'
 import type { PopoverActions } from '@langgenius/dify-ui/popover'
 import type { Ref } from 'react'
-import type { AgentToolPublishIssue } from '../../tool-provider-catalog'
+import type { AgentToolPublishIssue } from '../../../tool-provider-catalog'
 import type { AgentOrchestrateAddActionOptions } from '../add-actions-context'
 import type { RemoveProviderToolPayload } from './provider-tool/item'
 import type { ToolSettingTarget } from './types'
@@ -61,7 +61,7 @@ import {
   getProviderCredentialVariant,
   useAgentToolPresentation,
   useAgentToolProviderCatalog,
-} from '../../tool-provider-catalog'
+} from '../../../tool-provider-catalog'
 import {
   useAgentOrchestrateAddActions,
   useRegisterAgentOrchestrateAddAction,

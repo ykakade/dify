@@ -60,4 +60,39 @@ describe('Agent V2 single-run form dependencies', () => {
     )
     expect(result.getDependentVars()).toEqual([['producer', 'report', 'summary']])
   })
+
+  it('asks for the variables bound to tool parameters', () => {
+    const target = {
+      provider_type: 'api' as const,
+      provider_id: 'grades',
+      tool_name: 'lookup_grades',
+    }
+    const getInputVarsFromSelectors = vi.fn(() => [])
+
+    getAgentV2SingleRunFormParams({
+      payload: {
+        type: BlockEnum.AgentV2,
+        agent_node_kind: 'dify_agent',
+        version: '2',
+        title: 'Agent',
+        desc: '',
+        agent_task: 'Summarize {{#producer.report#}}',
+        agent_tool_parameter_bindings: [
+          { ...target, parameter_name: 'student_id', value_selector: ['start', 'student_id'] },
+          { ...target, parameter_name: 'term', value_selector: [] },
+        ],
+      },
+      getInputVarsFromSelectors,
+      runInputData: {},
+      setRunInputData: vi.fn(),
+    })
+
+    expect(getInputVarsFromSelectors).toHaveBeenCalledExactlyOnceWith(
+      [
+        ['producer', 'report'],
+        ['start', 'student_id'],
+      ],
+      true,
+    )
+  })
 })

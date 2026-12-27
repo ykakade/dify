@@ -78,6 +78,9 @@
   "nodes.agent.task.placeholder": "Mô tả tác nhân này nên làm gì...",
   "nodes.agent.task.textVariableCharacterLimit": "Tác nhân nhận tối đa {{limit}} ký tự đầu tiên của mỗi biến văn bản được tham chiếu. Văn bản bạn nhập hoặc dán ở đây được gửi riêng dưới dạng chỉ dẫn cho tác vụ.",
   "nodes.agent.task.tooltip": "Nhiệm vụ Agent cần thực hiện ở bước này.",
+  "nodes.agent.toolParameterBindings.add": "Liên kết tham số công cụ",
+  "nodes.agent.toolParameterBindings.description": "Điền tham số công cụ bằng các biến quy trình làm việc. Mô hình không thể xem hoặc thay đổi các giá trị này.",
+  "nodes.agent.toolParameterBindings.empty": "Không có tham số công cụ phù hợp",
   "nodes.agent.toolbox": "hộp công cụ",
   "nodes.agent.unsupportedStrategy": "Chiến lược không được hỗ trợ"
 }

@@ -327,6 +327,7 @@
   "nodes.agent.task.unsupportedVariables": "Elimina {{variables}} de la tarea del agente. Solo puedes hacer referencia a las salidas de nodos anteriores. El agente recibe sys.query y sys.files automáticamente. Para pasar sys.user_id, usa un nodo Plantilla y haz referencia a su salida.",
   "nodes.agent.toolNotAuthorizedTooltip": "{{tool}} no está autorizada",
   "nodes.agent.toolNotInstallTooltip": "{{tool}} no está instalada",
+  "nodes.agent.toolParameterBindings.title": "Parámetros de herramientas",
   "nodes.answer.answer": "Respuesta",
   "nodes.assigner.assignedVariable": "Variable Asignada",
   "nodes.assigner.variable": "Variable",

@@ -28,6 +28,10 @@ import type {
 import { uniq } from 'es-toolkit/array'
 import { produce } from 'immer'
 import { VarKindType } from '@/app/components/workflow/nodes/_base/types'
+import {
+  getToolParameterBindingSelectors,
+  replaceToolParameterBindingSelector,
+} from '@/app/components/workflow/nodes/agent-v2/tool-parameter-bindings'
 import { isAgentV2NodeData } from '@/app/components/workflow/nodes/agent-v2/types'
 import { isHumanInputV2NodeData } from '@/app/components/workflow/nodes/human-input-v2/types'
 import { DeliveryMethodType } from '@/app/components/workflow/nodes/human-input/types'
@@ -230,12 +234,15 @@ export const getNodeUsedVars = (node: Node, { forExecution = false } = {}): Valu
 
       if (isAgentV2NodeData(data)) {
         const payload = data
-        res = matchNotSystemVars([
-          payload.agent_task || '',
-          ...(!forExecution || payload.agent_output_routes?.enabled
-            ? (payload.agent_output_routes?.routes?.map((route) => route.name ?? '') ?? [])
-            : []),
-        ])
+        res = [
+          ...matchNotSystemVars([
+            payload.agent_task || '',
+            ...(!forExecution || payload.agent_output_routes?.enabled
+              ? (payload.agent_output_routes?.routes?.map((route) => route.name ?? '') ?? [])
+              : []),
+          ]),
+          ...getToolParameterBindingSelectors(payload.agent_tool_parameter_bindings),
+        ]
         break
       }
 
@@ -252,12 +259,15 @@ export const getNodeUsedVars = (node: Node, { forExecution = false } = {}): Valu
     }
     case BlockEnum.AgentV2: {
       const payload = data as AgentV2NodeType
-      res = matchNotSystemVars([
-        payload.agent_task || '',
-        ...(!forExecution || payload.agent_output_routes?.enabled
-          ? (payload.agent_output_routes?.routes?.map((route) => route.name ?? '') ?? [])
-          : []),
-      ])
+      res = [
+        ...matchNotSystemVars([
+          payload.agent_task || '',
+          ...(!forExecution || payload.agent_output_routes?.enabled
+            ? (payload.agent_output_routes?.routes?.map((route) => route.name ?? '') ?? [])
+            : []),
+        ]),
+        ...getToolParameterBindingSelectors(payload.agent_tool_parameter_bindings),
+      ]
       break
     }
     case BlockEnum.DataSource: {
@@ -706,6 +716,13 @@ export const updateNodeVars = (
           payload.agent_output_routes?.routes?.forEach((route) => {
             route.name = replaceOldVarInText(route.name ?? '', oldVarSelector, newVarSelector)
           })
+          if (payload.agent_tool_parameter_bindings) {
+            payload.agent_tool_parameter_bindings = replaceToolParameterBindingSelector(
+              payload.agent_tool_parameter_bindings,
+              oldVarSelector,
+              newVarSelector,
+            )
+          }
           break
         }
 
@@ -754,6 +771,13 @@ export const updateNodeVars = (
         payload.agent_output_routes?.routes?.forEach((route) => {
           route.name = replaceOldVarInText(route.name ?? '', oldVarSelector, newVarSelector)
         })
+        if (payload.agent_tool_parameter_bindings) {
+          payload.agent_tool_parameter_bindings = replaceToolParameterBindingSelector(
+            payload.agent_tool_parameter_bindings,
+            oldVarSelector,
+            newVarSelector,
+          )
+        }
         break
       }
       case BlockEnum.DataSource: {

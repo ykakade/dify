@@ -907,6 +907,44 @@ it.each([
   },
 )
 
+it.each([BlockEnum.Agent, BlockEnum.AgentV2])(
+  'follows a %s tool parameter binding through rename and removal',
+  (type) => {
+    const target = {
+      provider_type: 'api' as const,
+      provider_id: 'grades',
+      tool_name: 'lookup_grades',
+    }
+    const node = createNode<AgentV2NodeType>({
+      type,
+      title: 'Agent',
+      desc: '',
+      version: '2',
+      agent_node_kind: 'dify_agent',
+      agent_tool_parameter_bindings: [
+        { ...target, parameter_name: 'student_id', value_selector: ['start', 'student_id'] },
+        { ...target, parameter_name: 'term', value_selector: ['start', 'term'] },
+      ],
+    })
+    expect(findUsedVarNodes(['start', 'student_id'], [node])).toEqual([node])
+
+    const renamed = updateNodeVars(node, ['start', 'student_id'], ['start', 'learner_id'])
+    expect(getNodeUsedVars(renamed)).toEqual([
+      ['start', 'learner_id'],
+      ['start', 'term'],
+    ])
+
+    const removed = updateNodeVars(renamed, ['start', 'learner_id'], []) as Node<AgentV2NodeType>
+    expect(getNodeUsedVars(removed)).toEqual([['start', 'term']])
+    // The parameter stays bound, so the checklist asks for a new variable.
+    expect(removed.data.agent_tool_parameter_bindings?.[0]).toEqual({
+      ...target,
+      parameter_name: 'student_id',
+      value_selector: [],
+    })
+  },
+)
+
 it('keeps datasource output variables typed through the public picker projection', () => {
   const provider = createDatasourceProvider()
   provider.declaration.datasources![0]!.output_schema = {

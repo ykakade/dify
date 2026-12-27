@@ -78,6 +78,9 @@
   "nodes.agent.task.placeholder": "Describe lo que este agente debe hacer...",
   "nodes.agent.task.textVariableCharacterLimit": "El agente recibe como máximo los primeros {{limit}} caracteres de cada variable de texto referenciada. El texto que escribas o pegues aquí se envía por separado como instrucciones de la tarea.",
   "nodes.agent.task.tooltip": "Lo que el agente debe hacer en este paso.",
+  "nodes.agent.toolParameterBindings.add": "Vincular un parámetro de herramienta",
+  "nodes.agent.toolParameterBindings.description": "Rellena los parámetros de las herramientas con variables del flujo de trabajo. El modelo no puede ver ni cambiar estos valores.",
+  "nodes.agent.toolParameterBindings.empty": "No hay parámetros de herramientas coincidentes",
   "nodes.agent.toolbox": "caja de herramientas",
   "nodes.agent.unsupportedStrategy": "Estrategia no respaldada"
 }

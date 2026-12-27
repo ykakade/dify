@@ -40,6 +40,7 @@ import { AgentRosterDetailDialogContent } from './components/agent-roster-detail
 import { AgentRosterField } from './components/agent-roster-field'
 import { AgentSessionContinuityField } from './components/agent-session-continuity-field'
 import { AgentTaskField } from './components/agent-task-field'
+import { AgentToolParameterBindings } from './components/agent-tool-parameter-bindings'
 import { InlineAgentConfigureDialogContent } from './components/inline-agent-configure-dialog'
 import { WorkflowAgentMetadataFilter } from './components/knowledge-metadata-filter'
 import { SaveInlineAgentToRosterDialog } from './components/save-inline-agent-to-roster-dialog'
@@ -252,6 +253,7 @@ export function AgentV2Panel({ id, data }: NodePanelProps<AgentV2NodeType>) {
           ...external,
           agent_task: current.agent_task ?? '',
           agent_output_routes: undefined,
+          agent_tool_parameter_bindings: undefined,
           _targetBranches: [],
           default_value: undefined,
           retry_config: undefined,
@@ -588,6 +590,7 @@ export function AgentV2Panel({ id, data }: NodePanelProps<AgentV2NodeType>) {
             onOutputsChange={handleDeclaredOutputsChange}
           />
           {isChatflow && <AgentSessionContinuityField id={id} data={inputs} />}
+          <AgentToolParameterBindings id={id} data={inputs} />
           <AgentOutputRoutes id={id} data={inputs} />
           <AgentOutputVariables
             disabled={taskReadOnly}

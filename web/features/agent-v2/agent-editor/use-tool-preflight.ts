@@ -11,7 +11,7 @@ import {
   getAgentToolPublishIssue,
   useAgentToolPresentation,
   useAgentToolProviderCatalog,
-} from './tool-provider-catalog'
+} from '../tool-provider-catalog'
 
 const serverProblems: Record<string, ToolProblem> = {
   agent_tool_declaration_not_found: 'providerUnavailable',

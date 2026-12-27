@@ -1,5 +1,5 @@
 import type { MarketplacePlugin } from '@dify/contracts/marketplace'
-import type { AgentSoulConfigFormState } from '../agent-composer/form-state'
+import type { AgentSoulConfigFormState } from './agent-composer/form-state'
 import type { ToolSettingIssue } from '@/app/components/tools/utils/agent-settings'
 import type { ToolWithProvider } from '@/app/components/workflow/types'
 import type { AgentProviderTool, AgentTool } from '@/features/agent-v2/agent-composer/form-state'

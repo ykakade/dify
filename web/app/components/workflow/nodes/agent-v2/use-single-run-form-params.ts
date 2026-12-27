@@ -3,6 +3,7 @@ import type { Props as FormProps } from '@/app/components/workflow/nodes/_base/c
 import type { InputVar, ValueSelector } from '@/app/components/workflow/types'
 import { InputVarType } from '@/app/components/workflow/types'
 import { getAgentTaskSelectors, isAgentTaskOutput } from './task-variables'
+import { getToolParameterBindingSelectors } from './tool-parameter-bindings'
 
 // Enabled route conditions use Graphon's VariableTemplateParser and permit system variables.
 const routeMarker = /\{\{#([\w-]{1,50}(?:\.[a-z_]\w{0,29}){1,10})#\}\}/gi
@@ -29,6 +30,8 @@ export default function getAgentV2SingleRunFormParams({
       )
     }
   }
+
+  selectors.push(...getToolParameterBindingSelectors(payload.agent_tool_parameter_bindings))
 
   const inputs = getInputVarsFromSelectors(selectors, true)
   const forms: FormProps[] = inputs.length

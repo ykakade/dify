@@ -78,6 +78,9 @@
   "nodes.agent.task.placeholder": "Jelaskan apa yang harus dilakukan agen ini...",
   "nodes.agent.task.textVariableCharacterLimit": "Agen menerima paling banyak {{limit}} karakter pertama dari setiap variabel teks yang dirujuk. Teks yang Anda ketik atau tempel di sini dikirim secara terpisah sebagai instruksi tugas.",
   "nodes.agent.task.tooltip": "Tugas yang harus dilakukan agen pada langkah ini.",
+  "nodes.agent.toolParameterBindings.add": "Ikat parameter alat",
+  "nodes.agent.toolParameterBindings.description": "Isi parameter alat dari variabel alur kerja. Model tidak dapat melihat atau mengubah nilai ini.",
+  "nodes.agent.toolParameterBindings.empty": "Tidak ada parameter alat yang cocok",
   "nodes.agent.toolbox": "Toolbox",
   "nodes.agent.unsupportedStrategy": "Strategi yang tidak didukung"
 }

@@ -327,6 +327,7 @@
   "nodes.agent.task.unsupportedVariables": "Xóa {{variables}} khỏi nhiệm vụ của tác nhân. Bạn chỉ có thể tham chiếu đến đầu ra của các nút trước đó. Tác nhân tự động nhận sys.query và sys.files. Để truyền sys.user_id, hãy dùng nút Mẫu và tham chiếu đến đầu ra của nút đó.",
   "nodes.agent.toolNotAuthorizedTooltip": "{{tool}} không được ủy quyền",
   "nodes.agent.toolNotInstallTooltip": "{{tool}} không được cài đặt",
+  "nodes.agent.toolParameterBindings.title": "Tham số công cụ",
   "nodes.answer.answer": "Trả lời",
   "nodes.assigner.assignedVariable": "Biến Được Gán",
   "nodes.assigner.variable": "Biến",

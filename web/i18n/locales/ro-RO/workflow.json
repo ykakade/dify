@@ -327,6 +327,7 @@
   "nodes.agent.task.unsupportedVariables": "Elimină {{variables}} din sarcina agentului. Poți face referire doar la ieșirile nodurilor anterioare. Agentul primește automat sys.query și sys.files. Pentru a transmite sys.user_id, folosește un nod Șablon și fă referire la ieșirea acestuia.",
   "nodes.agent.toolNotAuthorizedTooltip": "{{tool}} nu este autorizat",
   "nodes.agent.toolNotInstallTooltip": "{{tool}} nu este instalat",
+  "nodes.agent.toolParameterBindings.title": "Parametrii instrumentelor",
   "nodes.answer.answer": "Răspuns",
   "nodes.assigner.assignedVariable": "Variabilă Atribuită",
   "nodes.assigner.variable": "Variabilă",

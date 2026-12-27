@@ -78,6 +78,9 @@
   "nodes.agent.task.placeholder": "Bu ajanın ne yapması gerektiğini açıklayın...",
   "nodes.agent.task.textVariableCharacterLimit": "Ajan, başvurulan her metin değişkeninin ilk {{limit}} karakterine kadarını alır. Buraya yazdığınız veya yapıştırdığınız metin, görev talimatı olarak ayrı gönderilir.",
   "nodes.agent.task.tooltip": "Ajanın bu adımda yapması gerekenler.",
+  "nodes.agent.toolParameterBindings.add": "Araç parametresi bağla",
+  "nodes.agent.toolParameterBindings.description": "Araç parametrelerini iş akışı değişkenleriyle doldurun. Model bu değerleri göremez veya değiştiremez.",
+  "nodes.agent.toolParameterBindings.empty": "Eşleşen araç parametresi yok",
   "nodes.agent.toolbox": "Araç",
   "nodes.agent.unsupportedStrategy": "Desteklenmeyen strateji"
 }

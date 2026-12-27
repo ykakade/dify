@@ -78,6 +78,9 @@
   "nodes.agent.task.placeholder": "Descrieți ce ar trebui să facă acest agent...",
   "nodes.agent.task.textVariableCharacterLimit": "Agentul primește cel mult primele {{limit}} caractere din fiecare variabilă de text la care se face referire. Textul tastat sau lipit aici este trimis separat ca instrucțiuni pentru sarcină.",
   "nodes.agent.task.tooltip": "Ce trebuie să facă agentul la acest pas.",
+  "nodes.agent.toolParameterBindings.add": "Asociază un parametru de instrument",
+  "nodes.agent.toolParameterBindings.description": "Completează parametrii instrumentelor din variabilele fluxului de lucru. Modelul nu poate vedea sau modifica aceste valori.",
+  "nodes.agent.toolParameterBindings.empty": "Niciun parametru de instrument potrivit",
   "nodes.agent.toolbox": "cutie de scule",
   "nodes.agent.unsupportedStrategy": "Strategie neacceptată"
 }

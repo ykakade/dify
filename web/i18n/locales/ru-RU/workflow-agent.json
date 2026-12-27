@@ -78,6 +78,9 @@
   "nodes.agent.task.placeholder": "Опишите, что должен делать этот агент…",
   "nodes.agent.task.textVariableCharacterLimit": "Агент получает не более {{limit}} первых символов каждой текстовой переменной, на которую есть ссылка. Текст, введённый или вставленный здесь, отправляется отдельно как инструкции к задаче.",
   "nodes.agent.task.tooltip": "Что агент должен сделать на этом шаге.",
+  "nodes.agent.toolParameterBindings.add": "Привязать параметр инструмента",
+  "nodes.agent.toolParameterBindings.description": "Заполняйте параметры инструментов значениями переменных рабочего процесса. Модель не видит эти значения и не может их изменить.",
+  "nodes.agent.toolParameterBindings.empty": "Нет подходящих параметров инструментов",
   "nodes.agent.toolbox": "ящик для инструментов",
   "nodes.agent.unsupportedStrategy": "Неподдерживаемая стратегия"
 }

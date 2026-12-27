@@ -57,9 +57,11 @@ export function useWorkflowInlineAgentDetail(
   agentId?: string | null,
   options?: {
     pollUntilReady?: boolean
+    staleTime?: number
   },
 ) {
   const resource = useAtomValue(editorResourceAtom)
+  const freshness = options?.staleTime === undefined ? {} : { staleTime: options.staleTime }
   const refetchUntilReady = options?.pollUntilReady
     ? {
         retry: INLINE_AGENT_CREATION_RETRY_COUNT,
@@ -89,6 +91,7 @@ export function useWorkflowInlineAgentDetail(
             }
           : skipToken,
       ...refetchUntilReady,
+      ...freshness,
     }),
   )
   const snippetComposerQuery = useQuery(
@@ -104,6 +107,7 @@ export function useWorkflowInlineAgentDetail(
               }
             : skipToken,
         ...refetchUntilReady,
+        ...freshness,
       },
     ),
   )
