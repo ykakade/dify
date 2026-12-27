@@ -4047,6 +4047,7 @@ export const zConversationWithSummaryPagination = z.object({
   limit: z.int(),
   page: z.int(),
   total: z.int(),
+  total_capped: z.boolean().optional().default(false),
 })
 
 /**
@@ -4342,6 +4343,7 @@ export const zConversationPagination = z.object({
   limit: z.int(),
   page: z.int(),
   total: z.int(),
+  total_capped: z.boolean().optional().default(false),
 })
 
 /**

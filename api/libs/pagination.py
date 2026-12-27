@@ -4,7 +4,7 @@ import math
 from dataclasses import dataclass
 
 from sqlalchemy import Select, func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import InstrumentedAttribute, Session
 
 
 @dataclass
@@ -14,12 +14,17 @@ class PaginatedResult[T]:
     Drop-in replacement for Flask-SQLAlchemy's ``db.paginate`` return value.
     Only the attributes actually consumed across the codebase are exposed:
     ``items``, ``total``, ``page``, ``per_page``, ``pages``, ``has_next``.
+
+    ``total`` is exact unless ``total_capped`` is true. A capped total is a lower
+    bound that still covers every returned row and the next page, if there is one,
+    so ``pages`` and ``has_next`` stay valid for navigation in both cases.
     """
 
     items: list[T]
     total: int
     page: int
     per_page: int
+    total_capped: bool = False
 
     @property
     def pages(self) -> int:
@@ -94,4 +99,53 @@ def paginate_query(
         total=total,
         page=page,
         per_page=per_page,
+    )
+
+
+def paginate_query_with_capped_total[T, IdT](
+    stmt: Select[tuple[T]],
+    *,
+    session: Session,
+    id_column: InstrumentedAttribute[IdT],
+    total_cap: int,
+    page: int,
+    per_page: int,
+) -> PaginatedResult[T]:
+    """Paginate *stmt* without counting more than ``total_cap + 1`` matching rows.
+
+    Use this for histories that grow without limit, where an exact total makes a
+    one-row page read every matching row (#45734).
+
+    Preconditions: *stmt* selects one entity, has no DISTINCT, LIMIT or OFFSET, and
+    is ordered by a column that an index can return in order for its main filters.
+    *id_column* is a column of that entity, and *total_cap* is positive.
+
+    Postconditions: the items are the same as those from ``paginate_query``. The
+    total is exact up to *total_cap*, and also on the last page beyond it. Otherwise
+    ``total_capped`` is true and the total is a lower bound, as ``PaginatedResult``
+    describes. The function only reads, and database errors propagate.
+    """
+    page, per_page = clamp_pagination(page, per_page)
+
+    # Unlike the exact count above, keep ORDER BY here. The database can stop at the
+    # cap when it walks the ordering index. Without the order, PostgreSQL can choose a
+    # sequential scan and read other owners' rows until it finds enough matches.
+    counted = stmt.with_only_columns(id_column, maintain_column_froms=True).limit(total_cap + 1).subquery()
+    total = session.scalar(select(func.count()).select_from(counted)) or 0
+    exceeds_cap = total > total_cap
+
+    # Beyond the cap the count cannot tell whether a next page exists, so read one more row.
+    offset = (page - 1) * per_page
+    rows = list(session.scalars(stmt.limit(per_page + 1 if exceeds_cap else per_page).offset(offset)).all())
+    reached_end = 0 < len(rows) <= per_page
+    if exceeds_cap:
+        rows_seen = offset + len(rows) if rows else 0
+        total = rows_seen if reached_end else max(total_cap, rows_seen)
+
+    return PaginatedResult(
+        items=rows[:per_page],
+        total=total,
+        page=page,
+        per_page=per_page,
+        total_capped=exceeds_cap and not reached_end,
     )

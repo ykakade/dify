@@ -567,6 +567,7 @@ export type ConversationWithSummaryPagination = {
   limit: number
   page: number
   total: number
+  total_capped?: boolean
 }
 
 export type ConversationLogIdentitySearchResponse = {
@@ -619,6 +620,7 @@ export type ConversationPagination = {
   limit: number
   page: number
   total: number
+  total_capped?: boolean
 }
 
 export type ConversationMessageDetail = {

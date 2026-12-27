@@ -6,7 +6,7 @@ from sqlalchemy import Integer, Select, create_engine, event, select
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.orm import DeclarativeBase, Mapped, ORMExecuteState, Session, mapped_column
 
-from libs.pagination import PaginatedResult, clamp_pagination, paginate_query
+from libs.pagination import PaginatedResult, clamp_pagination, paginate_query, paginate_query_with_capped_total
 
 
 class _PaginationTestBase(DeclarativeBase):
@@ -174,3 +174,74 @@ class TestPaginateQueryCount:
         _, page_sql = statements
         assert "ORDER BY" in page_sql
         assert [row.id for row in result.items] == [3, 2]
+
+
+class TestPaginateQueryWithCappedTotal:
+    """Five rows exist. A cap below five makes the count stop before it reaches them all."""
+
+    @staticmethod
+    def _page(session: Session, *, total_cap: int, page: int = 1, per_page: int = 2) -> PaginatedResult[_CountTestRow]:
+        return paginate_query_with_capped_total(
+            select(_CountTestRow).order_by(_CountTestRow.id.desc()),
+            session=session,
+            id_column=_CountTestRow.id,
+            total_cap=total_cap,
+            page=page,
+            per_page=per_page,
+        )
+
+    @pytest.mark.parametrize("total_cap", [5, 6])
+    def test_total_is_exact_up_to_the_cap(self, pagination_session: tuple[Session, list[str]], total_cap: int) -> None:
+        session, _ = pagination_session
+        result = self._page(session, total_cap=total_cap)
+        assert [row.id for row in result.items] == [5, 4]
+        assert (result.total, result.total_capped, result.has_next) == (5, False, True)
+
+    def test_count_reads_at_most_one_row_past_the_cap_in_index_order(
+        self, pagination_session: tuple[Session, list[str]]
+    ) -> None:
+        session, _ = pagination_session
+        counts: list[tuple[str, object]] = []
+
+        def capture(_conn: object, _cursor: object, sql: str, parameters: object, *_: object) -> None:
+            if "count(" in sql.lower():
+                counts.append((" ".join(sql.upper().split()), parameters))
+
+        event.listen(session.get_bind(), "before_cursor_execute", capture)
+        self._page(session, total_cap=3)
+
+        [(count_sql, parameters)] = counts
+        # Removing the order lets PostgreSQL pick a sequential scan over other owners' rows.
+        assert "ORDER BY _COUNT_ORDER_BY_TEST.ID DESC LIMIT" in count_sql
+        assert parameters == (4, 0)
+
+    @pytest.mark.parametrize(
+        ("page", "expected_ids", "expected_total", "expected_capped", "expected_next"),
+        [
+            pytest.param(1, [5, 4], 3, True, True, id="page-within-cap"),
+            pytest.param(2, [3, 2], 5, True, True, id="total-grows-to-cover-the-next-page"),
+            pytest.param(3, [1], 5, False, False, id="last-page-reveals-the-exact-total"),
+            pytest.param(9, [], 3, True, False, id="page-past-the-end-does-not-inflate-the-total"),
+        ],
+    )
+    def test_navigation_stays_valid_beyond_the_cap(
+        self,
+        pagination_session: tuple[Session, list[str]],
+        page: int,
+        expected_ids: list[int],
+        expected_total: int,
+        expected_capped: bool,
+        expected_next: bool,
+    ) -> None:
+        session, _ = pagination_session
+        result = self._page(session, total_cap=3, page=page)
+        assert [row.id for row in result.items] == expected_ids
+        assert (result.total, result.total_capped, result.has_next) == (expected_total, expected_capped, expected_next)
+
+    def test_full_last_page_beyond_the_cap_has_no_next_page(
+        self, pagination_session: tuple[Session, list[str]]
+    ) -> None:
+        session, _ = pagination_session
+        result = self._page(session, total_cap=1, page=5, per_page=1)
+        assert [row.id for row in result.items] == [1]
+        assert (result.total, result.total_capped, result.has_next) == (5, False, False)

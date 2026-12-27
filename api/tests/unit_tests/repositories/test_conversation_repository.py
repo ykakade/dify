@@ -1420,8 +1420,44 @@ def test_empty_page_preserves_requested_page_and_limit(
     assert _page(
         sqlite_session_factory, console_data, filters=replace(_FILTERS, page=8, limit=5)
     ) == ConsoleConversationPage(
-        tenant_id=console_data.context.active_workspace_id, page=8, per_page=5, total=0, has_next=False, items=()
+        tenant_id=console_data.context.active_workspace_id,
+        page=8,
+        per_page=5,
+        total=0,
+        total_capped=False,
+        has_next=False,
+        items=(),
     )
+
+
+def test_large_history_reports_a_lower_bound_total_and_stays_navigable(
+    monkeypatch: pytest.MonkeyPatch, sqlite_session_factory: sessionmaker[Session], console_data: ConsoleData
+) -> None:
+    monkeypatch.setattr("repositories.conversation_repository._CONSOLE_LOG_TOTAL_CAP", 2)
+    with sqlite_session_factory.begin() as session:
+        rows = [_console_conversation(session, console_data) for _ in range(5)]
+        for index, row in enumerate(rows):
+            row.updated_at = _CONSOLE_LIST_TIME + timedelta(minutes=index)
+            # Several matches in one conversation must still count once.
+            _console_message(session, row, query="Needle")
+            _console_message(session, row, query="Needle again")
+        newest_first = [row.id for row in reversed(rows)]
+
+    for filters in (
+        _FILTERS,
+        replace(_FILTERS, keyword="needle"),
+        replace(_FILTERS, annotation_status="not_annotated"),
+    ):
+        filters = replace(filters, limit=2, sort_by="-updated_at")
+        pages = [
+            _page(sqlite_session_factory, console_data, filters=replace(filters, page=page)) for page in range(1, 4)
+        ]
+        assert [item.id for page in pages for item in page.items] == newest_first
+        assert [(page.total, page.total_capped, page.has_next) for page in pages] == [
+            (3, True, True),
+            (5, True, True),
+            (5, False, False),
+        ]
 
 
 def test_completion_returns_raw_file_inputs_without_restoration(

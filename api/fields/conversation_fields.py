@@ -369,7 +369,8 @@ class Conversation(ResponseModel):
 class ConversationPagination(ResponseModel):
     page: int
     limit: int = Field(validation_alias="per_page")
-    total: int
+    total: int = Field(description="Number of matching conversations, or a lower bound when total_capped is true")
+    total_capped: bool = Field(default=False, description="Whether more conversations match than total reports")
     has_more: bool = Field(validation_alias="has_next")
     data: list[Conversation] = Field(validation_alias="items")
 
@@ -419,7 +420,8 @@ class ConversationWithSummary(ResponseModel):
 class ConversationWithSummaryPagination(ResponseModel):
     page: int
     limit: int = Field(validation_alias="per_page")
-    total: int
+    total: int = Field(description="Number of matching conversations, or a lower bound when total_capped is true")
+    total_capped: bool = Field(default=False, description="Whether more conversations match than total reports")
     has_more: bool = Field(validation_alias="has_next")
     data: list[ConversationWithSummary] = Field(validation_alias="items")
 

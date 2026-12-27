@@ -16,7 +16,7 @@ from configs import dify_config
 from graphon.enums import WorkflowExecutionStatus
 from libs.datetime_utils import ensure_naive_utc, naive_utc_now
 from libs.helper import escape_like_pattern
-from libs.pagination import paginate_query
+from libs.pagination import paginate_query_with_capped_total
 from machinery.context import RequestContext
 from models.account import Account
 from models.enums import ConversationFromSource, CreatorUserRole, FeedbackFromSource, InvokeFrom
@@ -71,6 +71,8 @@ from services.errors.message import MessageNotExistsError
 from services.installed_app_access_service import InstalledAppNotFoundError, InstalledAppRef
 
 _LOG_EXPORT_BATCH_SIZE = 500
+# Logs pages report an exact total up to this many matches and a lower bound beyond it.
+_CONSOLE_LOG_TOTAL_CAP = 10_000
 _CONSOLE_APP_MODES_BY_KIND: dict[ConsoleConversationKind, frozenset[AppMode]] = {
     "completion": frozenset({AppMode.COMPLETION}),
     "chat": frozenset({AppMode.CHAT, AppMode.AGENT_CHAT, AppMode.ADVANCED_CHAT, AppMode.AGENT}),
@@ -208,7 +210,11 @@ class ConversationRepository:
     def get_console_page(
         self, *, scope: ConsoleConversationScope, filters: ConsoleConversationFilters
     ) -> ConsoleConversationPage:
-        """Return a page and total for the admitted app, with all response fields detached."""
+        """Return a page for the admitted app, with all response fields detached.
+
+        The total stops at a fixed cap so that a page of a very large history stays cheap.
+        ``total_capped`` tells whether it is a lower bound instead of the exact number.
+        """
         with self._session_factory() as session:
             app = find_console_app(session, workspace_id=scope.tenant_id, app_id=scope.app_id)
             if app is None:
@@ -224,12 +230,20 @@ class ConversationRepository:
             statement = statement.order_by(
                 column.desc() if completion or filters.sort_by.startswith("-") else column.asc()
             )
-            page = paginate_query(statement, session=session, page=filters.page, per_page=filters.limit)
+            page = paginate_query_with_capped_total(
+                statement,
+                session=session,
+                id_column=Conversation.id,
+                total_cap=_CONSOLE_LOG_TOTAL_CAP,
+                page=filters.page,
+                per_page=filters.limit,
+            )
             return ConsoleConversationPage(
                 tenant_id=app.tenant_id,
                 page=page.page,
                 per_page=page.per_page,
                 total=page.total,
+                total_capped=page.total_capped,
                 has_next=page.has_next,
                 items=tuple(
                     self._console_record(conversation=item, session=session, completion=completion)

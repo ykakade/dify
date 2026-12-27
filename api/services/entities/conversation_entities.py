@@ -205,10 +205,13 @@ class ConsoleChatConversationRecord(ConsoleConversationRecord):
 
 @dataclass(frozen=True, slots=True)
 class ConsoleConversationPage:
+    """One page of Console logs. ``total`` is a lower bound when ``total_capped`` is true."""
+
     tenant_id: str
     page: int
     per_page: int
     total: int
+    total_capped: bool
     has_next: bool
     items: tuple[ConsoleCompletionConversationRecord | ConsoleChatConversationRecord, ...]
 

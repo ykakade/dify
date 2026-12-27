@@ -105,6 +105,24 @@ describe('Logs', () => {
     expect(screen.queryByRole('rowgroup', { busy: true })).not.toBeInTheDocument()
   })
 
+  it.each([
+    ['chat', getChatConversations],
+    ['completion', getCompletionConversations],
+  ] as const)('shows a capped %s total as a lower bound', async (mode, getConversations) => {
+    getConversations.mockResolvedValue({
+      total: APP_PAGE_LIMIT * 1000,
+      total_capped: true,
+      data: [],
+      page: 1,
+      limit: APP_PAGE_LIMIT,
+      has_more: true,
+    })
+
+    render(<Logs appDetail={createAppDetailFixture({ id: `app-capped-${mode}`, mode })} />)
+
+    expect(await screen.findByText('1/1000+')).toBeInTheDocument()
+  })
+
   it('syncs the page with the URL and resets it when the page size changes', async () => {
     const user = userEvent.setup({ delay: null })
     getChatConversations.mockResolvedValue({

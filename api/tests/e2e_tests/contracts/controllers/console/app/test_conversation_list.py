@@ -1133,7 +1133,14 @@ def test_empty_page_retains_wire_contract(harness: _Harness, kind: _Kind) -> Non
     harness.mode(AppMode.COMPLETION if kind == "completion" else AppMode.CHAT)
     response = harness.get(kind)
     assert response.status_code == 200
-    assert response.get_json() == {"page": 1, "limit": 20, "total": 0, "has_more": False, "data": []}
+    assert response.get_json() == {
+        "page": 1,
+        "limit": 20,
+        "total": 0,
+        "total_capped": False,
+        "has_more": False,
+        "data": [],
+    }
 
 
 @pytest.mark.parametrize("kind", ["chat", "completion"])
@@ -1172,6 +1179,7 @@ def test_response_matches_legacy_projection_without_marking_read(harness: _Harne
                 "page": 1,
                 "per_page": 20,
                 "total": 1,
+                "total_capped": False,
                 "has_next": False,
                 "items": [ConversationResponseSource(stored, session=session)],
             },
@@ -1204,6 +1212,20 @@ def test_pagination_and_app_deletion_isolation(harness: _Harness, kind: _Kind) -
     assert _ids(second_page) == [first.id]
     assert second_page.get_json()["has_more"] is False
     assert _ids(harness.get(kind, query={"page": 3, "limit": 1})) == []
+
+
+@pytest.mark.parametrize("kind", ["chat", "completion"])
+def test_capped_total_is_marked_in_the_response(
+    harness: _Harness, monkeypatch: pytest.MonkeyPatch, kind: _Kind
+) -> None:
+    monkeypatch.setattr("repositories.conversation_repository._CONSOLE_LOG_TOTAL_CAP", 1)
+    harness.mode(AppMode.COMPLETION if kind == "completion" else AppMode.CHAT)
+    for _ in range(3):
+        _conversation(harness)
+    first_page = harness.get(kind, query={"limit": 1}).get_json()
+    assert (first_page["total"], first_page["total_capped"], first_page["has_more"]) == (2, True, True)
+    last_page = harness.get(kind, query={"limit": 1, "page": 3}).get_json()
+    assert (last_page["total"], last_page["total_capped"], last_page["has_more"]) == (3, False, False)
 
 
 @pytest.mark.parametrize("kind", ["chat", "completion"])

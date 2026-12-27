@@ -28599,7 +28599,8 @@ The conversation was not found for this user and app.
 | has_more | boolean |  | Yes |
 | limit | integer |  | Yes |
 | page | integer |  | Yes |
-| total | integer |  | Yes |
+| total | integer | Number of matching conversations, or a lower bound when total_capped is true | Yes |
+| total_capped | boolean | Whether more conversations match than total reports | No |
 
 #### ConversationRenamePayload
 
@@ -28679,7 +28680,8 @@ The conversation was not found for this user and app.
 | has_more | boolean |  | Yes |
 | limit | integer |  | Yes |
 | page | integer |  | Yes |
-| total | integer |  | Yes |
+| total | integer | Number of matching conversations, or a lower bound when total_capped is true | Yes |
+| total_capped | boolean | Whether more conversations match than total reports | No |
 
 #### ConvertToWorkflowPayload
 

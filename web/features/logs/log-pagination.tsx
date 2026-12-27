@@ -1,4 +1,5 @@
 import { startTransition } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Pagination,
   PaginationContent,
@@ -17,6 +18,8 @@ type LogPaginationProps = {
   page: number
   limit: number
   total?: number
+  /** The total is a lower bound, so more pages can exist than it implies. */
+  totalCapped?: boolean
   isPlaceholderData: boolean
   onPageChange: (page: number) => void
   onLimitChange: (limit: number) => void
@@ -26,17 +29,22 @@ export function LogPagination({
   page,
   limit,
   total = 0,
+  totalCapped = false,
   isPlaceholderData,
   onPageChange,
   onLimitChange,
 }: LogPaginationProps) {
+  const { t } = useTranslation(['common'])
+
   // Keep the size selector available when a larger page size fits all results.
   if (total <= APP_PAGE_LIMIT) return null
+
+  const totalPages = Math.ceil(total / limit)
 
   return (
     <Pagination
       page={page}
-      totalPages={Math.ceil(total / limit)}
+      totalPages={totalPages}
       aria-busy={isPlaceholderData || undefined}
       aria-disabled={isPlaceholderData || undefined}
       onPageChange={(nextPage) => {
@@ -47,7 +55,17 @@ export function LogPagination({
       <PaginationContent>
         <PaginationNavigation>
           <PaginationPrevious />
-          <PaginationPageJump disabled={isPlaceholderData} focusableWhenDisabled />
+          <PaginationPageJump
+            disabled={isPlaceholderData}
+            focusableWhenDisabled
+            aria-label={
+              totalCapped
+                ? t(($) => $['pagination.editPageNumber'], { page, totalPages: `${totalPages}+` })
+                : undefined
+            }
+          >
+            {totalCapped ? `${page}/${totalPages}+` : undefined}
+          </PaginationPageJump>
           <PaginationNext />
         </PaginationNavigation>
         <PaginationPageList className="@max-2xl:hidden" />
