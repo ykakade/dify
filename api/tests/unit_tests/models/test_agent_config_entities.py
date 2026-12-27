@@ -543,3 +543,20 @@ def test_resource_selector_is_reserved_only_for_the_knowledge_research_tool() ->
                     tool_parameters={"resource": forged},
                 )
             )
+
+
+def test_node_job_rejects_two_sources_for_one_tool_parameter() -> None:
+    binding = {
+        "provider_type": "api",
+        "provider_id": "hr",
+        "tool_name": "leave_balance",
+        "parameter_name": "user_email",
+        "value_selector": ["start", "user_email"],
+    }
+    other_tool = {**binding, "tool_name": "submit_leave"}
+    job = WorkflowNodeJobConfig.model_validate({"tool_parameter_bindings": [binding, other_tool]})
+    assert [item.tool_name for item in job.tool_parameter_bindings] == ["leave_balance", "submit_leave"]
+    with pytest.raises(ValueError, match="only one workflow variable"):
+        WorkflowNodeJobConfig.model_validate(
+            {"tool_parameter_bindings": [binding, {**binding, "value_selector": ["sys", "user_id"]}]}
+        )

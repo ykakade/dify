@@ -51,7 +51,11 @@ from dify_agent.layers.dify_plugin.tool_client import (
 )
 from dify_agent.layers.execution_context.configs import DifyExecutionContextLayerConfig
 from dify_agent.layers.execution_context.layer import Capability as ExecutionContextCapability
-from dify_agent.layers.tool_call_limits import ToolCallLimitGuard, validate_limited_tool_arguments
+from dify_agent.layers.tool_call_limits import (
+    ToolCallLimitGuard,
+    apply_bound_parameters,
+    validate_limited_tool_arguments,
+)
 from dify_agent.protocol.tool_call_limits import TOOL_VALIDATION_FAILED_METADATA_KEY
 
 
@@ -151,6 +155,7 @@ def _build_pydantic_ai_tool(
 
     async def invoke_tool(_ctx: RunContext[Deps], **tool_arguments: object) -> str | ToolReturn:
         """Validate before reservation; retain admitted usage on every transport outcome."""
+        tool_arguments = apply_bound_parameters(tool_config, tool_arguments)
         reservation = None
         failed = False
         try:
@@ -242,7 +247,8 @@ async def _prepare_tool_arguments(
     Argument precedence intentionally mirrors the old Dify tool runtime contract:
 
     1. start from config-supplied ``runtime_parameters`` for hidden/manual inputs;
-    2. let model-supplied tool arguments override same-named entries;
+    2. let model-supplied tool arguments override same-named entries, except
+       ``bound_parameters``, which the caller already replaced in ``tool_arguments``;
     3. if neither provided a value, fall back to the prepared parameter default;
     4. if a required parameter still has no value, raise validation error.
 

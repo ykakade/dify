@@ -35,7 +35,7 @@ from core.app.entities.app_invoke_entities import DifyRunContext, InvokeFrom, Us
 from core.app.file_access.scope import FileAccessScope, bind_file_access_scope
 from core.app.llm.model_access import ModelRuntimeProfile
 from core.tools.entities.common_entities import I18nObject, I18nObjectDict
-from core.tools.entities.tool_entities import EmojiIconDict
+from core.tools.entities.tool_entities import EmojiIconDict, ToolProviderType
 from core.workflow.file_reference import build_file_reference
 from core.workflow.nodes.agent.agent_node import AgentNode as LegacyAgentNode
 from core.workflow.nodes.agent_v2.dify_tools_builder import WorkflowAgentDifyToolsBuilder, WorkflowAgentToolLayers
@@ -51,7 +51,7 @@ from extensions.tracing import bind_tracing
 from graphon.file import File, FileTransferMethod, FileType, file_manager
 from graphon.model_runtime.entities.message_entities import ImagePromptMessageContent
 from graphon.runtime.variable_pool import VariablePool
-from graphon.variables.segments import ArrayFileSegment, FileSegment, Segment, StringSegment
+from graphon.variables.segments import ArrayFileSegment, ArrayNumberSegment, FileSegment, Segment, StringSegment
 from models.agent import (
     Agent,
     AgentConfigSnapshot,
@@ -64,6 +64,7 @@ from models.agent_config_entities import (
     AgentSoulConfig,
     AgentSoulModelConfig,
     AgentSoulToolsConfig,
+    AgentToolKey,
     DeclaredArrayItem,
     DeclaredOutputChildConfig,
     DeclaredOutputConfig,
@@ -128,7 +129,9 @@ class CapturingPluginLayerBuilder:
         self.tool_labels: dict[str, I18nObjectDict] = {}
         self.tool_icons: dict[str, str | EmojiIconDict] = {}
 
-    def build_layers(self, *, tenant_id, app_id, user_id, tools, invoke_from, knowledge_fs_spaces=()):
+    def build_layers(
+        self, *, tenant_id, app_id, user_id, tools, invoke_from, knowledge_fs_spaces=(), bound_tool_parameters=None
+    ):
         assert tenant_id == "tenant-1"
         assert app_id == "app-1"
         assert user_id == "user-1"
@@ -160,7 +163,9 @@ class CapturingPluginLayerBuilder:
 
 
 class FakeCoreLayerBuilder:
-    def build_layers(self, *, tenant_id, app_id, user_id, tools, invoke_from, knowledge_fs_spaces=()):
+    def build_layers(
+        self, *, tenant_id, app_id, user_id, tools, invoke_from, knowledge_fs_spaces=(), bound_tool_parameters=None
+    ):
         assert tenant_id == "tenant-1"
         assert app_id == "app-1"
         assert user_id == "user-1"
@@ -2405,3 +2410,104 @@ def test_workflow_agent_runtime_decrypts_difyctl_pat_into_shell_layer_and_omits_
     )
     assert redacted_shell["difyctl_token"] == "[REDACTED]"
     assert "dpat_workflow_decrypted_secret" not in json.dumps(result_with.redacted_request)
+
+
+class _BoundPool(FakeVariablePool):
+    def __init__(self, values: dict[tuple[str, ...], Segment]) -> None:
+        self._values = values
+
+    def get(self, selector):
+        return self._values.get(tuple(selector)) or super().get(selector)
+
+
+class _BindingLayerBuilder(CapturingPluginLayerBuilder):
+    bound: object = None
+
+    def build_layers(self, *, bound_tool_parameters=None, **kwargs):
+        self.bound = bound_tool_parameters
+        return super().build_layers(**kwargs)
+
+
+def _bound_context(selectors: dict[str, list[str]], values: dict[tuple[str, ...], Segment]):
+    context = _context()
+    job = WorkflowNodeJobConfig.model_validate(
+        {
+            "workflow_prompt": "Check my leave balance.",
+            "tool_parameter_bindings": [
+                {
+                    "provider_type": "api",
+                    "provider_id": "hr",
+                    "tool_name": "leave_balance",
+                    "parameter_name": name,
+                    "value_selector": selector,
+                }
+                for name, selector in selectors.items()
+            ],
+        }
+    )
+    context.binding.node_job_config = job
+    return replace(context, variable_pool=_BoundPool(values))
+
+
+# spec: agent-v2-workflow-execution/run-with-a-bound-tool-parameter
+def test_tool_parameter_bindings_resolve_from_every_variable_scope_and_stay_out_of_the_prompt() -> None:
+    layers = _BindingLayerBuilder()
+    request = (
+        WorkflowAgentRuntimeRequestBuilder(dify_tools_builder=layers)
+        .build(
+            _bound_context(
+                {
+                    "user_email": ["start", "user_email"],
+                    "user_id": ["sys", "user_id"],
+                    "locale": ["conversation", "locale"],
+                    "limits": ["upstream", "result", "limits"],
+                },
+                {
+                    ("start", "user_email"): StringSegment(value="me@example.com"),
+                    ("sys", "user_id"): StringSegment(value="user-1"),
+                    ("conversation", "locale"): StringSegment(value="en"),
+                    ("upstream", "result", "limits"): ArrayNumberSegment(value=[1, 2]),
+                },
+            )
+        )
+        .request
+    )
+
+    assert layers.bound == {
+        AgentToolKey(ToolProviderType.API, "hr", "leave_balance"): {
+            "user_email": "me@example.com",
+            "user_id": "user-1",
+            "locale": "en",
+            "limits": [1, 2],
+        }
+    }
+    assert "me@example.com" not in request.model_dump_json()
+
+
+@pytest.mark.parametrize(
+    ("selector", "values", "code"),
+    [
+        (["start", "missing"], {}, "agent_tool_parameter_binding_unresolved"),
+        ([], {}, "agent_tool_parameter_binding_unresolved"),
+        (
+            ["start", "upload"],
+            {
+                ("start", "upload"): FileSegment(
+                    value=File(
+                        file_type=FileType.IMAGE,
+                        transfer_method=FileTransferMethod.REMOTE_URL,
+                        remote_url="https://private.example/file.png",
+                    )
+                )
+            },
+            "agent_tool_parameter_binding_invalid",
+        ),
+    ],
+)
+def test_unavailable_tool_parameter_binding_fails_the_run(selector, values, code) -> None:
+    builder = WorkflowAgentRuntimeRequestBuilder(dify_tools_builder=_BindingLayerBuilder())
+    with pytest.raises(WorkflowAgentRuntimeRequestBuildError) as caught:
+        builder.build(_bound_context({"user_email": selector}, values))
+    assert caught.value.error_code == code
+    assert "leave_balance.user_email" in str(caught.value)
+    assert "private.example" not in str(caught.value)

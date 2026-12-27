@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from core.agent.publish_visibility import workflow_callable_active_snapshot_filter
 from core.agent.workflow_references import (
+    WORKFLOW_NODE_OUTPUT_RESERVED_PREFIXES,
     extract_workflow_node_output_selectors,
     workflow_previous_node_output_refs_from_selectors,
 )
@@ -29,6 +30,7 @@ from models.agent_config_entities import (
     AgentSoulConfig,
     WorkflowNodeJobConfig,
     WorkflowPreviousNodeOutputRef,
+    WorkflowToolParameterBinding,
 )
 from models.external_agent import ExternalAgentHead
 from models.model import UploadFile
@@ -103,6 +105,7 @@ class WorkflowAgentNodeValidator:
             "misc_legacy",
         }
     )
+    _BINDABLE_VARIABLE_SCOPES = frozenset({"sys", "env", "conversation"})
     _SUPPORTED_HUMAN_CONTACT_CHANNELS = frozenset({"email", "slack", "web_app", "webapp", "chat"})
     _AGENTIC_TOOL_CONFIG_KEYS = ("agentic_mode", "agenticMode", "agentic")
     _MANUAL_TOOL_AGENTIC_STATES = frozenset({"manual", "expert", "expert_zone", "exited"})
@@ -327,6 +330,7 @@ class WorkflowAgentNodeValidator:
         node_job = WorkflowNodeJobConfig.model_validate(binding.node_job_config_dict)
         if require_agent_model:
             node_job.output_routes.validate_for_execution()
+            cls._validate_tool_parameter_bindings(binding=binding, agent_soul=agent_soul, node_job=node_job)
         cls.validate_node_job(session=session, binding=binding, node_job=node_job, topology=topology)
 
     @classmethod
@@ -386,6 +390,10 @@ class WorkflowAgentNodeValidator:
                     f"Workflow Agent node {binding.node_id} references non-upstream previous node {source_node_id}."
                 )
 
+        if topology is not None:
+            for tool_binding in node_job.tool_parameter_bindings:
+                cls._validate_tool_parameter_source(binding=binding, tool_binding=tool_binding, topology=topology)
+
         for human_ref in node_job.human_contacts:
             cls._validate_human_ref(binding=binding, human_ref=human_ref)
 
@@ -397,6 +405,56 @@ class WorkflowAgentNodeValidator:
                     binding=binding,
                     file_ref=file_ref,
                     ref_context="metadata file ref",
+                )
+
+    @classmethod
+    def _validate_tool_parameter_source(
+        cls,
+        *,
+        binding: WorkflowAgentNodeBinding,
+        tool_binding: WorkflowToolParameterBinding,
+        topology: WorkflowGraphTopology,
+    ) -> None:
+        """Require a bindable system-scope variable or the output of an upstream node."""
+        target = f"{tool_binding.tool_name}.{tool_binding.parameter_name}"
+        if not tool_binding.is_complete:
+            raise WorkflowAgentNodeValidationError(
+                f"Workflow Agent node {binding.node_id} must select a workflow variable for tool parameter {target}."
+            )
+        source = tool_binding.value_selector[0]
+        if source in cls._BINDABLE_VARIABLE_SCOPES:
+            return
+        if (
+            source in WORKFLOW_NODE_OUTPUT_RESERVED_PREFIXES
+            or not topology.has_node(source)
+            or not topology.is_upstream(source_node_id=source, target_node_id=binding.node_id)
+        ):
+            raise WorkflowAgentNodeValidationError(
+                f"Workflow Agent node {binding.node_id} binds tool parameter {target} to unavailable variable "
+                f"{'.'.join(tool_binding.value_selector)}."
+            )
+
+    @classmethod
+    def _validate_tool_parameter_bindings(
+        cls,
+        *,
+        binding: WorkflowAgentNodeBinding,
+        agent_soul: AgentSoulConfig,
+        node_job: WorkflowNodeJobConfig,
+    ) -> None:
+        """Require every bound tool to belong to the Agent configuration selected for publication.
+
+        A disabled tool still counts, and an entry for a whole provider covers each of its tools.
+        """
+        tools = {
+            (tool.provider_type, tool.resolved_provider_id(), tool.tool_name) for tool in agent_soul.tools.dify_tools
+        }
+        for tool_binding in node_job.tool_parameter_bindings:
+            provider_type, provider_id, tool_name = tool_binding.tool_key
+            if tools.isdisjoint({(provider_type, provider_id, tool_name), (provider_type, provider_id, None)}):
+                raise WorkflowAgentNodeValidationError(
+                    f"Workflow Agent node {binding.node_id} binds parameter {tool_binding.parameter_name} of tool "
+                    f"{tool_name}, which the selected Agent does not have."
                 )
 
     @staticmethod

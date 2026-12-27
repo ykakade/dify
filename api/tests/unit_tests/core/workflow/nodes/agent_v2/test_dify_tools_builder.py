@@ -28,7 +28,7 @@ from core.workflow.nodes.agent_v2.dify_tools_builder import (
     _list_provider_tool_names,
     _resolve_mcp_provider_id,
 )
-from models.agent_config_entities import AgentKnowledgeSpaceConfig, AgentSoulToolsConfig
+from models.agent_config_entities import AgentKnowledgeSpaceConfig, AgentSoulToolsConfig, AgentToolKey
 from models.tools import MCPToolProvider
 from services.knowledge_fs.builtin_tool.knowledge_fs.knowledge_fs import KnowledgeFSProvider
 
@@ -1510,3 +1510,168 @@ def test_build_layers_default_resolver_uses_injected_session_maker(
 
     assert result.core_tools is not None
     assert result.core_tools.tools[0].provider_id == "mcp-server-1"
+
+
+_SEARCH_KEY = AgentToolKey(ToolProviderType.PLUGIN, "langgenius/search/search", "search")
+
+
+def _search_tools(**changes: Any) -> AgentSoulToolsConfig:
+    return AgentSoulToolsConfig.model_validate(
+        {
+            "dify_tools": [
+                {
+                    "provider_id": "langgenius/search/search",
+                    "provider_type": "plugin",
+                    "tool_name": "search",
+                    "credential_type": "unauthorized",
+                    **changes,
+                }
+            ]
+        }
+    )
+
+
+def _build_bound(tool: Tool, bound: dict[str, Any], *, tools: AgentSoulToolsConfig | None = None, key=_SEARCH_KEY):
+    return WorkflowAgentDifyToolsBuilder(tool_runtime_provider=FakeRuntimeProvider(tool)).build_layers(
+        tenant_id="tenant-1",
+        app_id="app-1",
+        user_id="user-1",
+        tools=tools or _search_tools(),
+        invoke_from=InvokeFrom.SERVICE_API,
+        bound_tool_parameters={key: bound},
+    )
+
+
+# spec: agent-v2-workflow-execution/run-with-a-bound-tool-parameter
+def test_bound_model_parameter_leaves_the_schema_and_becomes_a_hidden_runtime_value() -> None:
+    layers = _build_bound(_tool(), {"query": "fixed query"})
+
+    assert layers.plugin_tools is not None
+    prepared = layers.plugin_tools.tools[0]
+    assert prepared.parameters_json_schema["properties"] == {}
+    assert prepared.parameters_json_schema["required"] == []
+    assert prepared.bound_parameters == ["query"]
+    assert prepared.runtime_parameters == {"query": "fixed query", "region": "us"}
+    assert {parameter.name: parameter.form.value for parameter in prepared.parameters} == {
+        "query": "form",
+        "region": "form",
+    }
+    assert layers.inherited_tool_grants[0].bound_parameters == {"query": "fixed query"}
+
+
+def test_bound_core_tool_parameter_leaves_the_schema() -> None:
+    layers = _build_bound(
+        _tool(),
+        {"query": 42},
+        tools=_search_tools(provider_type="api", provider_id="crm"),
+        key=AgentToolKey(ToolProviderType.API, "crm", "search"),
+    )
+
+    assert layers.core_tools is not None
+    prepared = layers.core_tools.tools[0]
+    assert prepared.parameters_json_schema["properties"] == {}
+    assert prepared.bound_parameters == ["query"]
+    assert prepared.runtime_parameters["query"] == "42"
+
+
+def test_bound_setting_replaces_the_value_saved_on_the_agent() -> None:
+    layers = _build_bound(
+        _tool(runtime_parameters={}), {"region": "eu"}, tools=_search_tools(runtime_parameters={"region": "us"})
+    )
+
+    assert layers.plugin_tools is not None
+    prepared = layers.plugin_tools.tools[0]
+    assert prepared.runtime_parameters == {"region": "eu"}
+    assert prepared.bound_parameters == ["region"]
+    assert list(prepared.parameters_json_schema["properties"]) == ["query"]
+
+
+def test_empty_binding_locks_an_optional_parameter_without_using_the_saved_value() -> None:
+    tool = _tool(runtime_parameters={})
+    assert tool.entity.parameters is not None
+    tool.entity.parameters[1].required = False
+
+    layers = _build_bound(tool, {"region": None}, tools=_search_tools(runtime_parameters={"region": "us"}))
+
+    assert layers.plugin_tools is not None
+    prepared = layers.plugin_tools.tools[0]
+    assert prepared.runtime_parameters == {}
+    assert prepared.bound_parameters == ["region"]
+
+
+def _number_tool() -> FakeTool:
+    tool = _tool()
+    assert tool.entity.parameters is not None
+    tool.entity.parameters[0].type = ToolParameter.ToolParameterType.NUMBER
+    return tool
+
+
+@pytest.mark.parametrize(
+    ("make_tool", "bound", "code"),
+    [
+        (_tool, {"query": ""}, "agent_tool_parameter_binding_unresolved"),
+        (_tool, {"query": None}, "agent_tool_parameter_binding_unresolved"),
+        (_tool, {"renamed": "private-value"}, "agent_tool_parameter_binding_invalid"),
+        (_file_tool, {"audio_file": "private-value"}, "agent_tool_parameter_binding_invalid"),
+        (_number_tool, {"query": "private-value"}, "agent_tool_parameter_binding_invalid"),
+    ],
+)
+def test_unusable_binding_stops_the_run_without_revealing_the_value(make_tool, bound, code) -> None:
+    with pytest.raises(WorkflowAgentDifyToolsBuildError) as caught:
+        _build_bound(make_tool(), bound)
+
+    assert caught.value.error_code == code
+    assert "private-value" not in str(caught.value)
+    assert caught.value.__cause__ is None
+
+
+def test_binding_applies_to_a_tool_from_a_whole_provider_entry() -> None:
+    builder = WorkflowAgentDifyToolsBuilder(
+        tool_runtime_provider=FakeRuntimeProvider(_tool()), provider_tools_lister=lambda **_kwargs: ["search"]
+    )
+    layers = builder.build_layers(
+        tenant_id="tenant-1",
+        app_id="app-1",
+        user_id="user-1",
+        tools=_search_tools(tool_name=None),
+        invoke_from=InvokeFrom.SERVICE_API,
+        bound_tool_parameters={_SEARCH_KEY: {"query": "fixed"}},
+    )
+
+    assert layers.plugin_tools is not None
+    assert layers.plugin_tools.tools[0].bound_parameters == ["query"]
+
+
+def test_binding_fails_when_another_provider_now_supplies_the_tool_but_not_when_the_tool_is_gone() -> None:
+    other_provider = AgentToolKey(ToolProviderType.PLUGIN, "acme/search/search", "search")
+    with pytest.raises(WorkflowAgentDifyToolsBuildError) as caught:
+        _build_bound(_tool(), {"query": "fixed"}, key=other_provider)
+    assert caught.value.error_code == "agent_tool_parameter_binding_invalid"
+
+    removed_tool = AgentToolKey(ToolProviderType.PLUGIN, "acme/search/search", "removed")
+    layers = _build_bound(_tool(), {"query": "fixed"}, key=removed_tool)
+    assert layers.plugin_tools is not None
+    assert layers.plugin_tools.tools[0].bound_parameters == []
+
+
+def test_research_tool_resource_cannot_be_bound() -> None:
+    tool = _tool()
+    assert tool.entity.parameters is not None
+    tool.entity.parameters[1].name = "resource"
+    with pytest.raises(WorkflowAgentDifyToolsBuildError) as caught:
+        WorkflowAgentDifyToolsBuilder(tool_runtime_provider=FakeRuntimeProvider(tool)).build_layers(
+            tenant_id="tenant-1",
+            app_id="app-1",
+            user_id="user-1",
+            tools=_search_tools(provider_type="builtin", provider_id="knowledge_fs", tool_name="create_research_task"),
+            invoke_from=InvokeFrom.SERVICE_API,
+            knowledge_fs_spaces=(
+                AgentKnowledgeSpaceConfig(id="kb", name="KB", control_space_id="11111111-1111-1111-1111-111111111111"),
+            ),
+            bound_tool_parameters={
+                AgentToolKey(ToolProviderType.BUILT_IN, "knowledge_fs", "create_research_task"): {
+                    "resource": "other-space"
+                }
+            },
+        )
+    assert "other-space" not in str(caught.value)

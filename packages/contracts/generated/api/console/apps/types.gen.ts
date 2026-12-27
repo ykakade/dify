@@ -3429,6 +3429,7 @@ export type WorkflowNodeJobConfig = {
   previous_node_output_refs?: Array<WorkflowPreviousNodeOutputRef>
   schema_version?: number
   readonly session_generation?: string
+  tool_parameter_bindings?: Array<WorkflowToolParameterBinding>
   workflow_prompt?: string
 }
 
@@ -4671,6 +4672,14 @@ export type WorkflowPreviousNodeOutputRef = {
   [key: string]: unknown
 }
 
+export type WorkflowToolParameterBinding = {
+  parameter_name: string
+  provider_id: string
+  provider_type: ToolProviderType
+  tool_name: string
+  value_selector?: Array<string>
+}
+
 export type TargetState =
   | 'available'
   | 'deleted'
@@ -5449,6 +5458,15 @@ export type WorkflowOutputRoute = {
   name?: string
 }
 
+export type ToolProviderType =
+  | 'api'
+  | 'app'
+  | 'builtin'
+  | 'dataset-retrieval'
+  | 'mcp'
+  | 'plugin'
+  | 'workflow'
+
 export type AgentCliToolAuthorizationStatus =
   | 'allowed'
   | 'authorized'
@@ -5480,15 +5498,6 @@ export type AgentComposerKnowledgeDatasetCandidateResponse = {
 }
 
 export type CredentialCheckStatus = 'invalid' | 'temporarily_unavailable' | 'unsupported' | 'valid'
-
-export type ToolProviderType =
-  | 'api'
-  | 'app'
-  | 'builtin'
-  | 'dataset-retrieval'
-  | 'mcp'
-  | 'plugin'
-  | 'workflow'
 
 export type AppDatasetReferenceResponse = {
   enabled?: boolean
@@ -6011,6 +6020,7 @@ export type WorkflowNodeJobConfigWritable = {
   output_routes?: WorkflowOutputRoutes
   previous_node_output_refs?: Array<WorkflowPreviousNodeOutputRef>
   schema_version?: number
+  tool_parameter_bindings?: Array<WorkflowToolParameterBinding>
   workflow_prompt?: string
 }
 

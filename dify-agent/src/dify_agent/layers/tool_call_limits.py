@@ -54,6 +54,21 @@ def tool_identity(config: DifyToolConfig) -> str:
     return json.dumps([provider_type, provider_id, config.tool_name], separators=(",", ":"))
 
 
+def apply_bound_parameters(config: DifyToolConfig, tool_arguments: Mapping[str, object]) -> dict[str, object]:
+    """Return the call arguments with every caller-bound parameter taken from the prepared config.
+
+    The model never sees a bound parameter, but it can still send one by name, for
+    example after a prompt injection. That value is dropped even when the caller
+    resolved no value, so the provider sees an unset parameter instead of a
+    model-chosen one. The input mappings stay unchanged.
+    """
+    arguments = {name: value for name, value in tool_arguments.items() if name not in config.bound_parameters}
+    arguments.update(
+        {name: config.runtime_parameters[name] for name in config.bound_parameters if name in config.runtime_parameters}
+    )
+    return arguments
+
+
 def _configured_tools(deps: Deps) -> list[DifyToolConfig]:
     """Read already validated Dify declarations, including registered slot aliases."""
     result: list[DifyToolConfig] = []

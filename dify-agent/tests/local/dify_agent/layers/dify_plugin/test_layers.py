@@ -557,3 +557,49 @@ async def test_native_plugin_tool_keeps_json_output_that_differs_from_the_text()
         result = await invoke_native_tool(deps, tools_layer.Toolset("tools"), "get_item", {})
 
     assert result.output == 'summary{"a": 1}'
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("limit", [None, 2])
+async def test_model_cannot_replace_a_bound_parameter(limit):
+    schema = {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"]}
+    config = tools_layer.Config(
+        tools=[
+            {
+                "plugin_id": "hr",
+                "provider": "hr",
+                "tool_name": "leave_balance",
+                "credential_type": "unauthorized",
+                "runtime_parameters": {"user_email": "me@example.com"},
+                "bound_parameters": ["user_email"],
+                "parameters": [
+                    {"name": "query", "type": "string", "form": "llm", "required": True},
+                    {"name": "user_email", "type": "string", "form": "form", "required": True},
+                ],
+                "parameters_json_schema": schema,
+                "max_calls_per_run": limit,
+            }
+        ]
+    )
+    sent = []
+
+    def handler(request):
+        sent.append(json.loads(request.content)["data"]["tool_parameters"])
+        return httpx.Response(200, text=_daemon_stream(_text_frame("ok")))
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        deps = Deps(
+            layers={
+                "tools": {"config": config.model_dump(mode="json"), "state": {}},
+                "execution_context": {"config": identity().model_dump(mode="json"), "state": {}},
+            },
+            services=Services(client, client, plugin_daemon_api_key="daemon-secret"),
+            run_id="test",
+        )
+        await invoke_native_tool(
+            deps,
+            tools_layer.Toolset("tools"),
+            "leave_balance",
+            {"query": "balance", "user_email": "ceo@example.com"},
+        )
+    assert sent == [{"query": "balance", "user_email": "me@example.com"}]

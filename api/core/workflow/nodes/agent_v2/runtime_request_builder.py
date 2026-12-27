@@ -39,7 +39,7 @@ from dify_agent.protocol import CreateRunRequest
 from dify_agent.protocol.knowledge_fs import KnowledgeFsError
 from dify_agent.protocol.snapshot import SessionSnapshot
 from dify_agent.protocol.tool_call_limits import ToolCallLimitSnapshot
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, JsonValue, TypeAdapter, ValidationError
 from sqlalchemy.exc import OperationalError
 
 from adapters.agent_call_launch import AgentCallLaunch, AgentCallLaunchGateway
@@ -75,6 +75,7 @@ from models.agent_config_entities import (
     AgentKnowledgeSpaceConfig,
     AgentSoulConfig,
     AgentSoulToolsConfig,
+    AgentToolKey,
     DeclaredArrayItem,
     DeclaredOutputChildConfig,
     DeclaredOutputConfig,
@@ -82,6 +83,7 @@ from models.agent_config_entities import (
     WorkflowNodeJobConfig,
     WorkflowOutputRoutes,
     WorkflowPreviousNodeOutputRef,
+    WorkflowToolParameterBinding,
 )
 from models.provider_ids import ModelProviderID
 from services.agent.knowledge_runtime_config import build_knowledge_fs_layer_config
@@ -95,8 +97,10 @@ from services.agent.prompt_mentions import (
     parse_prompt_mentions,
     workflow_previous_node_output_refs_from_selectors,
 )
+from services.agent.tool_parameters import ToolProblem
 
 from .dify_tools_builder import (
+    BoundToolParameters,
     WorkflowAgentDifyToolLayersBuilder,
     WorkflowAgentDifyToolsBuilder,
     WorkflowAgentDifyToolsBuildError,
@@ -122,6 +126,7 @@ _AGENT_STUB_FILE_TRANSFER_METHODS: Mapping[FileTransferMethod, AgentStubFileTran
     FileTransferMethod.REMOTE_URL: "remote_url",
 }
 _CANONICAL_DIFY_FILE_REFERENCE_PATTERN = r"^dify-file-ref:eyJyZWNvcmRfaWQiOi[A-Za-z0-9_-]+={0,2}$"
+_JSON_VALUE: TypeAdapter[JsonValue] = TypeAdapter(JsonValue)
 _TRUNCATION_SUFFIX = "...[truncated]"
 _WORKFLOW_AGENT_NON_TEXT_CONTEXT_CHARACTER_LIMIT = 2_000
 
@@ -251,6 +256,9 @@ class WorkflowAgentRuntimeRequestBuilder:
                 tools=agent_soul.tools,
                 invoke_from=context.dify_context.invoke_from,
                 knowledge_fs_spaces=tuple(agent_soul.knowledge.spaces),
+                bound_tool_parameters=self._resolve_tool_parameter_bindings(
+                    context.variable_pool, node_job.tool_parameter_bindings
+                ),
             )
         except WorkflowAgentDifyToolsBuildError as error:
             raise WorkflowAgentRuntimeRequestBuildError(error.error_code, str(error)) from error
@@ -511,6 +519,7 @@ class WorkflowAgentRuntimeRequestBuilder:
         tools: AgentSoulToolsConfig,
         invoke_from: InvokeFrom,
         knowledge_fs_spaces: tuple[AgentKnowledgeSpaceConfig, ...],
+        bound_tool_parameters: BoundToolParameters,
     ) -> WorkflowAgentToolLayers:
         # Production workflow runs intentionally keep existing plugin configs on
         # the direct `dify.plugin.tools` route. This builder emits plugin tools
@@ -522,7 +531,41 @@ class WorkflowAgentRuntimeRequestBuilder:
             tools=tools,
             invoke_from=invoke_from,
             knowledge_fs_spaces=knowledge_fs_spaces,
+            bound_tool_parameters=bound_tool_parameters,
         )
+
+    @staticmethod
+    def _resolve_tool_parameter_bindings(
+        variable_pool: VariablePoolReader, bindings: Sequence[WorkflowToolParameterBinding]
+    ) -> BoundToolParameters:
+        """Read each bound workflow variable once for this run, grouped by tool.
+
+        Accepts upstream, system, conversation and environment selectors. An
+        incomplete selector, a variable that does not exist or a value that is not
+        plain JSON, such as a file, fails the run instead of returning the
+        parameter to the model. Errors name the parameter and selector, never the
+        value. The pool is only read.
+        """
+        resolved: dict[AgentToolKey, dict[str, JsonValue]] = {}
+        for binding in bindings:
+            target = f"{binding.tool_name}.{binding.parameter_name}"
+            selector = ".".join(binding.value_selector)
+            segment = variable_pool.get(binding.value_selector) if binding.is_complete else None
+            if segment is None:
+                raise WorkflowAgentRuntimeRequestBuildError(
+                    ToolProblem.BINDING_UNRESOLVED,
+                    f"Tool parameter {target} is bound to workflow variable {selector!r}, which is not available.",
+                )
+            try:
+                value = _JSON_VALUE.validate_python(segment.value)
+            except ValidationError:
+                # Do not chain: the validation error would carry the rejected value.
+                raise WorkflowAgentRuntimeRequestBuildError(
+                    ToolProblem.BINDING_INVALID,
+                    f"Tool parameter {target} cannot use workflow variable {selector!r}: unsupported value type.",
+                ) from None
+            resolved.setdefault(binding.tool_key, {})[binding.parameter_name] = value
+        return resolved
 
     @staticmethod
     def _agent_backend_agent_mode(invoke_from: InvokeFrom) -> Literal["workflow_run", "single_step"]:

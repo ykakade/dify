@@ -224,6 +224,40 @@ The Workflow editor SHALL persist Agent node output routes and their downstream 
 - **WHEN** an editor disables Agent output routes and undoes that change once
 - **THEN** the routes and their successful connections are restored
 
+### Requirement: Bind Agent Tool Parameters to Workflow Variables
+
+A Workflow editor SHALL be able to bind a parameter of an enabled Agent tool to a workflow variable. The binding SHALL belong to the Agent node and leave the Agent's own configuration unchanged, so one Agent can serve several Workflows. File, secret, model, and app parameters SHALL NOT accept a binding.
+
+#### Scenario: Bind a tool parameter in the Agent node
+
+- **WHEN** an editor adds a binding in the Agent node
+- **THEN** the editor offers only parameters of the selected Agent's enabled tools, and only variables whose type fits the parameter
+
+#### Scenario: Tool parameter bindings survive a refresh
+
+- **WHEN** an editor saves a draft with tool parameter bindings and refreshes
+- **THEN** the node shows the saved bindings
+
+#### Scenario: Publish an unusable tool parameter binding
+
+- **WHEN** a binding has no variable, reads a node that is not upstream, or names a tool that the selected Agent does not have
+- **THEN** the Workflow cannot publish and its previous published version is unchanged
+
+### Requirement: Keep Bound Tool Parameters Out of Model Control
+
+Each run SHALL read the bound variables once and pass their values to every call of the tool. The model SHALL NOT see a bound parameter, and any value it supplies for one SHALL be ignored. When a variable is missing, or its value cannot satisfy the parameter, the node SHALL fail before the Agent starts with an error that omits the value.
+
+#### Scenario: Run with a bound tool parameter
+
+- **GIVEN** an Agent node binds a tool's `student_id` parameter to a Start variable
+- **WHEN** the model calls the tool with another `student_id`
+- **THEN** the tool receives the Start variable's value, and the schema shown to the model has no `student_id`
+
+#### Scenario: Delegate a tool with a bound parameter
+
+- **WHEN** the Agent hands the tool to a temporary Agent
+- **THEN** the temporary Agent's calls use the same bound value, and its model cannot see or change it
+
 ### Requirement: Preserve Context and Quota During Output Retry
 
 Each output-validation retry within the same node execution SHALL reuse the latest available session state and cumulative per-operation dispatch allowance at its original limit. The node SHALL provide failed field names, expected types and safe reasons without including raw invalid values in the correction feedback. A new independent node execution SHALL receive a fresh allowance.

@@ -1210,6 +1210,39 @@ export const zWorkflowOutputRoutes = z.object({
 })
 
 /**
+ * ToolProviderType
+ *
+ * Enum class for tool provider
+ */
+export const zToolProviderType = z.enum([
+  'api',
+  'app',
+  'builtin',
+  'dataset-retrieval',
+  'mcp',
+  'plugin',
+  'workflow',
+])
+
+/**
+ * WorkflowToolParameterBinding
+ *
+ * Bind one Agent tool parameter to a workflow variable for this node only.
+ *
+ * The binding belongs to the workflow node, so a reusable Agent can serve
+ * several workflows that each supply their own variable. Drafts may keep an
+ * empty ``value_selector`` while the editor picks a variable; publication and
+ * execution require a complete one.
+ */
+export const zWorkflowToolParameterBinding = z.object({
+  parameter_name: z.string().min(1).max(255),
+  provider_id: z.string().min(1).max(255),
+  provider_type: zToolProviderType,
+  tool_name: z.string().min(1).max(255),
+  value_selector: z.array(z.string()).optional(),
+})
+
+/**
  * AgentCliToolAuthorizationStatus
  *
  * Authorization state for Agent-scoped CLI tools.
@@ -1532,6 +1565,7 @@ export const zWorkflowNodeJobConfig = z.object({
     .readonly()
     .optional()
     .default(''),
+  tool_parameter_bindings: z.array(zWorkflowToolParameterBinding).optional(),
   workflow_prompt: z.string().optional().default(''),
 })
 
@@ -1549,21 +1583,6 @@ export const zAgentSoulDifyToolCredentialRef = z.object({
   provider: z.string().max(255).nullish(),
   type: z.enum(['provider', 'tool']).optional().default('tool'),
 })
-
-/**
- * ToolProviderType
- *
- * Enum class for tool provider
- */
-export const zToolProviderType = z.enum([
-  'api',
-  'app',
-  'builtin',
-  'dataset-retrieval',
-  'mcp',
-  'plugin',
-  'workflow',
-])
 
 /**
  * AgentToolModelSelection
@@ -1945,6 +1964,7 @@ export const zWorkflowNodeJobConfigWritable = z.object({
   output_routes: zWorkflowOutputRoutes.optional(),
   previous_node_output_refs: z.array(zWorkflowPreviousNodeOutputRef).optional(),
   schema_version: z.int().optional().default(1),
+  tool_parameter_bindings: z.array(zWorkflowToolParameterBinding).optional(),
   workflow_prompt: z.string().optional().default(''),
 })
 

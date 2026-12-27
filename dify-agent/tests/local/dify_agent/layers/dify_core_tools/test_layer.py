@@ -91,3 +91,49 @@ async def test_native_tool_preserves_schema_invocation_and_observations(status, 
         assert sent[0]["tool"]["runtime_parameters"] == {"region": "hidden"}
         assert sent[0]["tool"]["tool_parameters"] == {"source": "audio.mp3"}
         assert not client.is_closed
+
+
+@pytest.mark.anyio
+async def test_model_cannot_replace_a_bound_parameter():
+    config = Config(
+        tools=[
+            {
+                "provider_type": "api",
+                "provider_id": "hr",
+                "tool_name": "leave_balance",
+                "runtime_parameters": {"user_email": "me@example.com"},
+                "bound_parameters": ["manager_email", "user_email"],
+                "parameters_json_schema": {"type": "object", "properties": {"query": {"type": "string"}}},
+            }
+        ]
+    )
+    identity = DifyExecutionContextLayerConfig(
+        tenant_id="tenant",
+        user_id="user",
+        user_from="account",
+        app_id="app",
+        agent_mode="workflow_run",
+        invoke_from="service-api",
+    )
+    sent = []
+
+    def handler(request):
+        sent.append(json.loads(request.content)["tool"])
+        return httpx.Response(200, json={"observation": "ok", "messages": [], "metadata": {}})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        deps = Deps(
+            layers={
+                "core_tools": {"config": config.model_dump(mode="json"), "state": {}},
+                "execution_context": {"config": identity.model_dump(mode="json"), "state": {}},
+            },
+            services=Services(client, client, inner_api_key="secret"),
+            run_id="test",
+        )
+        await invoke_native_tool(
+            deps,
+            Toolset("core_tools"),
+            "leave_balance",
+            {"query": "balance", "user_email": "ceo@example.com", "manager_email": "ceo@example.com"},
+        )
+    assert sent[0]["tool_parameters"] == {"query": "balance", "user_email": "me@example.com"}

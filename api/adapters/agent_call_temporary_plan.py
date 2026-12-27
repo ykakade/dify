@@ -50,6 +50,9 @@ class InheritedToolGrant(BaseModel):
     credential_id: str | None
     connection_id: str | None
     plugin_installation: str | None
+    # Values the Parent's workflow node fixed for this run; None marks a bound parameter without a value.
+    # The plan is sealed at rest, and a temporary Agent must not get these parameters back.
+    bound_parameters: dict[str, JsonValue] = Field(default_factory=dict, repr=False, exclude_if=lambda value: not value)
 
     def pin_credential(self) -> AgentSoulDifyToolConfig:
         """Re-resolve the credential selected for Parent, including when it came from a default."""
@@ -64,7 +67,8 @@ class TemporaryExecutionPlan(BaseModel):
 
     Knowledge DTOs contain only resolved filters for the selected knowledge sources.
     Tool credentials, request layers, free-form config files, notes, prompts,
-    conversations, memory, and workflow variables are absent by construction.
+    conversations and memory are absent by construction. The only workflow variables
+    present are the values already bound to a granted tool's parameters.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True, hide_input_in_errors=True)

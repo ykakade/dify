@@ -4,7 +4,7 @@ from pydantic import Field, model_validator
 
 from graphon.entities.base_node_data import BaseNodeData
 from graphon.enums import BuiltinNodeTypes, NodeType
-from models.agent_config_entities import WorkflowOutputRoutes
+from models.agent_config_entities import WorkflowOutputRoutes, WorkflowToolParameterBindings
 
 
 class DifyAgentNodeData(BaseNodeData):
@@ -17,6 +17,7 @@ class DifyAgentNodeData(BaseNodeData):
         default="", pattern=r"^(?:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})?$", max_length=36
     )
     agent_output_routes: WorkflowOutputRoutes = Field(default_factory=WorkflowOutputRoutes)
+    agent_tool_parameter_bindings: WorkflowToolParameterBindings = Field(default_factory=list)
 
     @model_validator(mode="after")
     def validate_version(self) -> "DifyAgentNodeData":

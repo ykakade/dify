@@ -778,3 +778,66 @@ def test_publishing_routes_rejects_node_level_default_values(sqlite_session: Ses
     graph["nodes"][2]["data"]["error_strategy"] = "default-value"
     with pytest.raises(WorkflowAgentNodeValidationError, match="default-value"):
         WorkflowAgentNodeValidator.validate_published_workflow(session=sqlite_session, workflow=_workflow(graph))
+
+
+def _bound_job(selector: list[str], *, tool_name: str = "leave_balance") -> WorkflowNodeJobConfig:
+    return WorkflowNodeJobConfig.model_validate(
+        {
+            "tool_parameter_bindings": [
+                {
+                    "provider_type": "api",
+                    "provider_id": "hr",
+                    "tool_name": tool_name,
+                    "parameter_name": "user_email",
+                    "value_selector": selector,
+                }
+            ]
+        }
+    )
+
+
+# spec: agent-v2-workflow-execution/publish-an-unusable-tool-parameter-binding
+def test_publish_checks_tool_parameter_binding_sources_and_tools(sqlite_session: Session) -> None:
+    snapshot = _snapshot()
+    snapshot.config_snapshot = AgentSoulConfig.model_validate(
+        {
+            **AgentSoulConfig.model_validate(snapshot.config_snapshot_dict).model_dump(),
+            "tools": {
+                "dify_tools": [
+                    {"provider_type": "api", "provider_id": "hr", "tool_name": "leave_balance"},
+                    {"provider_type": "api", "provider_id": "crm"},
+                ]
+            },
+        }
+    )
+    binding = _binding(WorkflowNodeJobConfig())
+    sqlite_session.add_all([_agent(), snapshot, binding])
+    sqlite_session.commit()
+    workflow = _workflow(
+        _graph(
+            [
+                {"source": "start", "target": "agent-node"},
+                {"source": "agent-node", "target": "later-node"},
+            ]
+        )
+    )
+    for selector in (["start", "email"], ["sys", "user_id"], ["conversation", "email"], ["env", "email"]):
+        binding.node_job_config = _bound_job(selector)
+        WorkflowAgentNodeValidator.validate_published_workflow(session=sqlite_session, workflow=workflow)
+
+    whole_provider = _bound_job(["start", "email"])
+    whole_provider.tool_parameter_bindings[0].provider_id = "crm"
+    binding.node_job_config = whole_provider
+    WorkflowAgentNodeValidator.validate_published_workflow(session=sqlite_session, workflow=workflow)
+
+    for job, message in (
+        (_bound_job([]), "must select a workflow variable for tool parameter leave_balance.user_email"),
+        (_bound_job(["later-node", "text"]), "unavailable variable later-node.text"),
+        (_bound_job(["deleted", "text"]), "unavailable variable deleted.text"),
+        (_bound_job(["rag", "text"]), "unavailable variable rag.text"),
+        (_bound_job(["start", "email"], tool_name="removed"), "which the selected Agent does not have"),
+    ):
+        binding.node_job_config = job
+        WorkflowAgentNodeValidator.validate_draft_workflow(session=sqlite_session, workflow=workflow)
+        with pytest.raises(WorkflowAgentNodeValidationError, match=message):
+            WorkflowAgentNodeValidator.validate_published_workflow(session=sqlite_session, workflow=workflow)

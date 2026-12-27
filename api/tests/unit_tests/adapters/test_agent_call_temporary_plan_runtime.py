@@ -36,7 +36,7 @@ from core.app.file_access.scope import get_current_file_access_scope
 from core.app.llm.model_access import ModelRuntimeProfile
 from core.tools.__base.tool_runtime import ToolRuntime
 from core.tools.entities.common_entities import I18nObject
-from core.tools.entities.tool_entities import ToolDescription, ToolEntity, ToolIdentity, ToolProviderType
+from core.tools.entities.tool_entities import ToolDescription, ToolEntity, ToolIdentity, ToolParameter, ToolProviderType
 from core.tools.errors import ToolProviderNotFoundError
 from core.tools.plugin_tool.tool import PluginTool
 from core.tools.tool_manager import ToolManager
@@ -271,6 +271,7 @@ class _Resolved:
     calls: list[tuple[str, str, str | None, InvokeFrom, AgentToolEntity]]
     model_calls: list[DifyRunContext]
     changed: str | None = None
+    parameters: tuple[str, ...] = ()
 
 
 @pytest.fixture
@@ -303,7 +304,15 @@ def resolved(planned: _Case, monkeypatch: pytest.MonkeyPatch) -> _Resolved:
         entity = ToolEntity(
             identity=ToolIdentity(author="test", name="search", provider="search", label=I18nObject(en_US="Search")),
             description=ToolDescription(human=I18nObject(en_US="Search"), llm="Search"),
-            parameters=[],
+            parameters=[
+                ToolParameter(
+                    name=name,
+                    label=I18nObject(en_US=name),
+                    type=ToolParameter.ToolParameterType.STRING,
+                    form=ToolParameter.ToolParameterForm.LLM,
+                )
+                for name in state.parameters
+            ],
         )
         return PluginTool(
             entity,
@@ -353,6 +362,36 @@ def test_temporary_request_with_knowledge_fs_includes_shell(
     assert DifyShellLayerConfig.model_validate(layers["shell"]).output_directory == directory
     assert request.idempotency_key == f"agent-call-temporary:{attempt.permit.call_id}"
     assert resolved.model_calls[0].app_id == planned.scope.app_id
+
+
+# spec: agent-v2-workflow-execution/delegate-a-tool-with-a-bound-parameter
+def test_temporary_agent_inherits_the_bound_parameters_of_its_parent(planned: _Case, resolved: _Resolved) -> None:
+    resolved.parameters = ("query", "user_email")
+    grant = planned.grant.model_copy(update={"bound_parameters": {"user_email": "me@example.com"}})
+    captured = _capture(planned.scope, planned.soul, grant)
+    sealed = seal_temporary_configuration(
+        captured, secret=_KEY, tenant_id=planned.scope.tenant_id, source_run_id=planned.source_run_id
+    )
+    assert sealed is not None
+    assert "me@example.com" not in json.dumps(sealed.data)
+
+    request = prepare_temporary_run(
+        replace(planned.attempt(), temporary_configuration=sealed),
+        binding_id=_id(),
+        backend_binding_ref="temporary-binding",
+        session_snapshot=None,
+        output_directory="outputs/child",
+        files=(),
+        secret=_KEY,
+    )
+
+    layers = {layer.name: layer.config for layer in request.composition.layers}
+    tool = DifyPluginToolsLayerConfig.model_validate(layers["tools"]).tools[0]
+    assert tool.bound_parameters == ["user_email"]
+    assert tool.runtime_parameters == {"user_email": "me@example.com"}
+    properties = tool.parameters_json_schema["properties"]
+    assert isinstance(properties, dict)
+    assert list(properties) == ["query"]
 
 
 @pytest.mark.parametrize("traced", [False, True])

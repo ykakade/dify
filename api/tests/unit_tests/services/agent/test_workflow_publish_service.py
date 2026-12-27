@@ -7,6 +7,7 @@ import pytest
 from sqlalchemy import create_engine, select, update
 from sqlalchemy.orm import Session
 
+from core.tools.entities.tool_entities import ToolProviderType
 from core.workflow.nodes.agent_v2.validators import WorkflowAgentNodeValidationError
 from enums.creator import CreatorUserRole
 from extensions.storage.storage_type import StorageType
@@ -37,6 +38,8 @@ from models.tools import ToolFile
 from models.workflow import Workflow
 from services.agent.composer_validator import ComposerConfigValidator
 from services.agent.errors import InvalidComposerConfigError
+from services.agent.tool_parameters import ToolProblem
+from services.agent.tool_validation import ToolIssue
 from services.agent.workflow_publish_service import WorkflowAgentPublishService
 from services.entities.agent_entities import ComposerSavePayload
 from tests.helpers.unit.agent_model_factories import make_test_agent_workflow
@@ -724,6 +727,46 @@ def test_output_routes_round_trip_through_sync_projection_and_publication(sqlite
     assert WorkflowNodeJobConfig.model_validate(frozen.node_job_config_dict).output_routes.model_dump() == routes
 
 
+# spec: agent-v2-workflow-execution/tool-parameter-bindings-survive-a-refresh
+def test_tool_parameter_bindings_round_trip_and_survive_a_payload_without_them(sqlite_session: Session) -> None:
+    agent = _inline_agent(agent_id="bound-agent", workflow_id="workflow-1", node_id="bound-node")
+    snapshot = _snapshot(snapshot_id="bound-snapshot", agent_id=agent.id)
+    sqlite_session.add_all([agent, snapshot])
+    sqlite_session.flush()
+    bindings = [
+        {
+            "provider_type": "api",
+            "provider_id": "hr",
+            "tool_name": "leave_balance",
+            "parameter_name": "user_email",
+            "value_selector": ["start", "user_email"],
+        }
+    ]
+    node_data = {
+        "type": "agent",
+        "version": "2",
+        "agent_node_kind": "dify_agent",
+        "agent_binding": {"binding_type": "inline_agent", "agent_id": agent.id, "current_snapshot_id": snapshot.id},
+    }
+    workflow = _workflow()
+
+    def saved(extra: dict[str, object]) -> object:
+        workflow.graph = json.dumps({"nodes": [{"id": "bound-node", "data": {**node_data, **extra}}], "edges": []})
+        WorkflowAgentPublishService.sync_agent_bindings_for_draft(
+            session=sqlite_session, draft_workflow=workflow, account_id="account-1"
+        )
+        projected = WorkflowAgentPublishService.project_draft_bindings_to_graph(
+            session=sqlite_session, draft_workflow=workflow
+        )
+        return projected["nodes"][0]["data"]["agent_tool_parameter_bindings"]
+
+    assert saved({"agent_tool_parameter_bindings": bindings}) == bindings
+    assert saved({}) == bindings
+    with pytest.raises(ValueError, match="agent_tool_parameter_bindings"):
+        saved({"agent_tool_parameter_bindings": bindings * 2})
+    assert saved({"agent_tool_parameter_bindings": []}) == []
+
+
 def test_native_uuid_graph_references_reject_invalid_ids_before_connecting() -> None:
     engine = create_engine("postgresql+psycopg2://", creator=lambda: pytest.fail("unexpected database connection"))
     try:
@@ -916,6 +959,44 @@ class TestWorkflowAgentDraftBindingSync:
                 draft_workflow=workflow,
                 tool_checks={},
             )
+
+    def test_publish_accepts_a_required_setting_that_the_workflow_supplies(self, sqlite_session: Session) -> None:
+        workflow = self._agent_workflow()
+        soul = AgentSoulConfig.model_validate(
+            {
+                "model": {"model_provider": "openai", "model": "gpt-4o", "plugin_id": "langgenius/openai"},
+                "tools": {"dify_tools": [{"provider_type": "api", "provider_id": "hr", "tool_name": "leave_balance"}]},
+            }
+        )
+        binding = self._agent_binding()
+        binding.node_job_config = WorkflowNodeJobConfig.model_validate(
+            {
+                "tool_parameter_bindings": [
+                    {
+                        "provider_type": "api",
+                        "provider_id": "hr",
+                        "tool_name": "leave_balance",
+                        "parameter_name": "user_email",
+                        "value_selector": ["sys", "user_id"],
+                    }
+                ]
+            }
+        )
+        agent = self._publish_agent()
+        snapshot = self._snapshot(soul)
+        sqlite_session.add_all([workflow, binding, agent, snapshot, self._publish_revision(snapshot_id=snapshot.id)])
+        sqlite_session.commit()
+
+        def publish(code: ToolProblem, parameter: str) -> None:
+            issue = ToolIssue(code, ToolProviderType.API, "hr", "leave_balance", parameter)
+            WorkflowAgentPublishService.validate_agent_nodes_for_publish(
+                session=sqlite_session, draft_workflow=workflow, tool_checks={snapshot.id: [issue]}
+            )
+
+        publish(ToolProblem.MISSING, "user_email")
+        for code, parameter in ((ToolProblem.MISSING, "region"), (ToolProblem.UNSUPPORTED, "user_email")):
+            with pytest.raises(WorkflowAgentNodeValidationError, match=code.value):
+                publish(code, parameter)
 
     def test_prepare_tool_checks_maps_invalid_app_only_for_the_effective_snapshot(
         self, sqlite_session: Session

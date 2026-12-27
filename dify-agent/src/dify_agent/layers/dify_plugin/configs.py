@@ -149,6 +149,9 @@ class DifyPluginToolConfig(BaseModel):
     those values are merged into the actual daemon invocation but omitted from
     the tool schema shown to the model.
 
+    ``bound_parameters`` names the parameters a model-supplied argument can never
+    replace. A name without a ``runtime_parameters`` entry stays unset.
+
     ``parameters`` and ``parameters_json_schema`` are API-side prepared tool
     declaration artifacts. They let the agent runtime validate hidden/default
     inputs and expose the correct LLM-facing schema without re-fetching or
@@ -171,6 +174,8 @@ class DifyPluginToolConfig(BaseModel):
     parameters_json_schema: dict[str, JsonValue] = Field(default_factory=_default_parameters_json_schema)
     # None leaves this operation unlimited and preserves pre-limit wire contracts.
     max_calls_per_run: int | None = Field(default=None, strict=True, gt=0, exclude_if=lambda value: value is None)
+    # Parameters the caller fixed for this run. Their only source is ``runtime_parameters``.
+    bound_parameters: list[str] = Field(default_factory=list, exclude_if=lambda value: not value)
 
     model_config: ClassVar[ConfigDict] = ConfigDict(extra="forbid", arbitrary_types_allowed=True)
 

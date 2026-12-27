@@ -32,6 +32,7 @@ from models.agent import (
 )
 from models.agent_config_entities import (
     AgentSoulConfig,
+    AgentToolKey,
     WorkflowNodeJobConfig,
     WorkflowOutputRoutes,
     WorkflowPreviousNodeOutputRef,
@@ -57,7 +58,7 @@ from services.agent.session_policy import (
     merge_workflow_agent_session_policy,
 )
 from services.agent.tool_catalog_gateway import AgentToolCatalog
-from services.agent.tool_parameters import REMEDIATION
+from services.agent.tool_parameters import REMEDIATION, ToolProblem
 from services.agent.tool_validation import ToolIssue, validate_tools
 from services.agent_call_publication import (
     CallAgentCheckSource,
@@ -106,6 +107,7 @@ class WorkflowAgentPublishService:
     _AGENT_TASK_KEY = "agent_task"
     _AGENT_DECLARED_OUTPUTS_KEY = "agent_declared_outputs"
     _AGENT_OUTPUT_ROUTES_KEY = "agent_output_routes"
+    _AGENT_TOOL_PARAMETER_BINDINGS_KEY = "agent_tool_parameter_bindings"
 
     @classmethod
     def project_draft_bindings_to_graph(
@@ -191,6 +193,9 @@ class WorkflowAgentPublishService:
             if node_job.workflow_prompt is not None:
                 node_data[cls._AGENT_TASK_KEY] = node_job.workflow_prompt
             node_data[cls._AGENT_OUTPUT_ROUTES_KEY] = node_job.output_routes.model_dump(mode="json")
+            node_data[cls._AGENT_TOOL_PARAMETER_BINDINGS_KEY] = [
+                tool_binding.model_dump(mode="json") for tool_binding in node_job.tool_parameter_bindings
+            ]
             node_data[cls._AGENT_DECLARED_OUTPUTS_KEY] = [
                 output.model_dump(mode="json") for output in node_job.declared_outputs
             ]
@@ -451,8 +456,16 @@ class WorkflowAgentPublishService:
         if any(tool.enabled for tool in agent_soul.tools.dify_tools):
             if snapshot_id not in tool_checks:
                 raise WorkflowAgentNodeValidationError("Agent tools changed during validation. Retry publication.")
+            bound = {(item.tool_key, item.parameter_name) for item in node_job.tool_parameter_bindings}
             for issue in tool_checks[snapshot_id]:
-                if issue.blocking:
+                # The workflow supplies a bound setting at run time, so the Agent does not need its own value.
+                supplied_by_workflow = (
+                    issue.code == ToolProblem.MISSING
+                    and issue.tool_name is not None
+                    and (AgentToolKey(issue.provider_type, issue.provider_id, issue.tool_name), issue.parameter)
+                    in bound
+                )
+                if issue.blocking and not supplied_by_workflow:
                     raise WorkflowAgentNodeValidationError(
                         f"Agent node {binding.node_id}: {issue.code} ({issue.tool_name or 'provider'}). "
                         f"{REMEDIATION[issue.code]}"
@@ -1021,6 +1034,16 @@ class WorkflowAgentPublishService:
                 )
             except ValidationError as exc:
                 raise ValueError("Workflow Agent node has invalid agent_declared_outputs.") from exc
+
+        # An absent key keeps the saved bindings: dropping them would hand the parameters back to the model.
+        tool_bindings_payload = node_data.get(cls._AGENT_TOOL_PARAMETER_BINDINGS_KEY)
+        if tool_bindings_payload is not None:
+            try:
+                node_job.tool_parameter_bindings = WorkflowNodeJobConfig.model_validate(
+                    {"tool_parameter_bindings": tool_bindings_payload}
+                ).tool_parameter_bindings
+            except ValidationError as exc:
+                raise ValueError("Workflow Agent node has invalid agent_tool_parameter_bindings.") from exc
 
         node_job.output_routes = WorkflowOutputRoutes.model_validate(node_data.get(cls._AGENT_OUTPUT_ROUTES_KEY, {}))
         if "continue_agent_session" in node_data:

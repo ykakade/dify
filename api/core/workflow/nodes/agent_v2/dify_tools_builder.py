@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from functools import partial
+from types import MappingProxyType
 from typing import Any, Final, Literal, Protocol
 
 from dify_agent.layers.dify_core_tools import DifyCoreToolConfig, DifyCoreToolProviderType, DifyCoreToolsLayerConfig
@@ -15,7 +16,7 @@ from dify_agent.layers.dify_plugin import (
     DifyPluginToolParameterType,
     DifyPluginToolsLayerConfig,
 )
-from pydantic import ValidationError
+from pydantic import JsonValue, ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -27,7 +28,7 @@ from core.plugin.impl.exc import PluginDaemonError
 from core.plugin.provider_identity import normalize_plugin_daemon_provider_identity
 from core.tools.__base.tool import Tool
 from core.tools.entities.common_entities import I18nObjectDict
-from core.tools.entities.tool_entities import EmojiIconDict, ToolProviderType, emoji_icon_adapter
+from core.tools.entities.tool_entities import EmojiIconDict, ToolParameter, ToolProviderType, emoji_icon_adapter
 from core.tools.errors import (
     BuiltinToolNotFoundError,
     ToolNotFoundError,
@@ -37,7 +38,12 @@ from core.tools.errors import (
 from core.tools.plugin_tool.tool import PluginTool
 from core.tools.tool_manager import ToolManager
 from core.tools.workflow_as_tool.provider import WorkflowToolProviderController
-from models.agent_config_entities import AgentKnowledgeSpaceConfig, AgentSoulDifyToolConfig, AgentSoulToolsConfig
+from models.agent_config_entities import (
+    AgentKnowledgeSpaceConfig,
+    AgentSoulDifyToolConfig,
+    AgentSoulToolsConfig,
+    AgentToolKey,
+)
 from models.provider_ids import ToolProviderID
 from models.tools import WorkflowToolProvider
 from services.agent.tool_parameters import (
@@ -55,6 +61,23 @@ _CORE_TOOL_PROVIDER_TYPES: Final[dict[ToolProviderType, DifyCoreToolProviderType
     ToolProviderType.WORKFLOW: "workflow",
     ToolProviderType.MCP: "mcp",
 }
+
+
+# Values fixed by the workflow for one run. None marks a bound parameter that resolved to no value.
+type BoundToolParameters = Mapping[AgentToolKey, Mapping[str, JsonValue]]
+
+_NO_BOUND_PARAMETERS: Final[Mapping[str, JsonValue]] = MappingProxyType({})
+# These inputs need file access, secret storage or a structured selector, which a plain value cannot supply.
+_UNBINDABLE_PARAMETER_TYPES: Final = frozenset(
+    {
+        ToolParameter.ToolParameterType.FILE,
+        ToolParameter.ToolParameterType.FILES,
+        ToolParameter.ToolParameterType.SYSTEM_FILES,
+        ToolParameter.ToolParameterType.SECRET_INPUT,
+        ToolParameter.ToolParameterType.MODEL_SELECTOR,
+        ToolParameter.ToolParameterType.APP_SELECTOR,
+    }
+)
 
 
 class WorkflowAgentDifyToolsBuildError(ValueError):
@@ -128,6 +151,7 @@ class WorkflowAgentDifyToolLayersBuilder(Protocol):
         tools: AgentSoulToolsConfig,
         invoke_from: InvokeFrom,
         knowledge_fs_spaces: tuple[AgentKnowledgeSpaceConfig, ...] = (),
+        bound_tool_parameters: BoundToolParameters = MappingProxyType({}),
     ) -> WorkflowAgentToolLayers: ...
 
 
@@ -241,6 +265,7 @@ class WorkflowAgentDifyToolsBuilder:
         tools: AgentSoulToolsConfig,
         invoke_from: InvokeFrom,
         knowledge_fs_spaces: tuple[AgentKnowledgeSpaceConfig, ...] = (),
+        bound_tool_parameters: BoundToolParameters = MappingProxyType({}),
     ) -> WorkflowAgentToolLayers:
         """Resolve user-selected Dify tools into direct/core Agent backend DTOs.
 
@@ -257,6 +282,11 @@ class WorkflowAgentDifyToolsBuilder:
         outside the backend layer configs, so consumers can freeze them in
         process logs. Icons come from the already resolved runtime, never from
         an extra provider lookup.
+
+        ``bound_tool_parameters`` are values the caller already resolved. Each one
+        leaves the model-visible schema and is marked so that both transports ignore
+        a model-supplied value for it. A binding that no longer fits the tool aborts
+        preparation, because skipping it would hand the parameter to the model.
         """
         enabled_tools = [tool for tool in tools.dify_tools if tool.enabled]
         if not enabled_tools:
@@ -269,7 +299,10 @@ class WorkflowAgentDifyToolsBuilder:
         seen_names: set[str] = set()
         inherited_tool_grants: list[InheritedToolGrant] = []
 
-        for tool_config in self._expand_provider_entries(tenant_id=tenant_id, enabled_tools=enabled_tools):
+        expanded_tools = self._expand_provider_entries(tenant_id=tenant_id, enabled_tools=enabled_tools)
+        self._require_matching_bindings(expanded_tools, bound_tool_parameters)
+        for tool_config in expanded_tools:
+            bound_parameters = bound_tool_parameters.get(self._tool_key(tool_config), _NO_BOUND_PARAMETERS)
             normalized_tool_config = self._normalized_tool_config(tenant_id=tenant_id, tool_config=tool_config)
             destination = self._tool_layer_destination(normalized_tool_config)
             choices = self._knowledge_fs_research_choices(normalized_tool_config, knowledge_fs_spaces)
@@ -287,6 +320,7 @@ class WorkflowAgentDifyToolsBuilder:
                 agent_tool = self._to_agent_tool_entity(
                     normalized_tool_config,
                     knowledge_fs_space_id=knowledge_space.control_space_id if knowledge_space else None,
+                    bound_parameters=bound_parameters,
                 )
                 tool_runtime = self._fetch_tool_runtime(
                     tenant_id=tenant_id,
@@ -296,6 +330,7 @@ class WorkflowAgentDifyToolsBuilder:
                     invoke_from=invoke_from,
                     tool_config=normalized_tool_config,
                 )
+                self._apply_bound_parameters(normalized_tool_config, tool_runtime, bound_parameters)
                 tool_labels[exposed_name] = tool_runtime.entity.identity.label.to_dict()
                 runtime = tool_runtime.runtime
                 inherited_tool_grants.append(
@@ -307,6 +342,7 @@ class WorkflowAgentDifyToolsBuilder:
                         plugin_installation=(
                             tool_runtime.plugin_unique_identifier if isinstance(tool_runtime, PluginTool) else None
                         ),
+                        bound_parameters=dict(bound_parameters),
                     )
                 )
                 icon = self._tool_icon(
@@ -317,7 +353,9 @@ class WorkflowAgentDifyToolsBuilder:
 
                 if destination == "plugin":
                     prepared_plugin.append(
-                        self._to_plugin_backend_tool_config(normalized_tool_config, tool_runtime, exposed_name)
+                        self._to_plugin_backend_tool_config(
+                            normalized_tool_config, tool_runtime, exposed_name, bound_parameters=bound_parameters
+                        )
                     )
                 else:
                     description = self._description(normalized_tool_config, tool_runtime)
@@ -330,7 +368,11 @@ class WorkflowAgentDifyToolsBuilder:
                             description += f" {knowledge_space.description}"
                     prepared_core.append(
                         self._to_core_backend_tool_config(
-                            normalized_tool_config, tool_runtime, exposed_name, description=description
+                            normalized_tool_config,
+                            tool_runtime,
+                            exposed_name,
+                            description=description,
+                            bound_parameters=bound_parameters,
                         )
                     )
 
@@ -341,6 +383,77 @@ class WorkflowAgentDifyToolsBuilder:
             inherited_tool_grants=tuple(inherited_tool_grants),
             tool_icons=tool_icons,
         )
+
+    @staticmethod
+    def _tool_key(tool_config: AgentSoulDifyToolConfig) -> AgentToolKey:
+        """Identify an expanded entry, whose tool name is always set."""
+        assert tool_config.tool_name is not None
+        return AgentToolKey(tool_config.provider_type, tool_config.resolved_provider_id(), tool_config.tool_name)
+
+    @classmethod
+    def _require_matching_bindings(
+        cls, tools: list[AgentSoulDifyToolConfig], bound_tool_parameters: BoundToolParameters
+    ) -> None:
+        """Reject a binding whose tool now comes from another provider; ignore one whose tool is gone.
+
+        A removed or disabled tool cannot be called, so its binding protects nothing.
+        A same-named tool from another provider would run without the intended value.
+        """
+        exposed = {cls._tool_key(tool) for tool in tools}
+        exposed_names = {tool.tool_name for tool in tools}
+        replaced = sorted(
+            key.tool_name for key in bound_tool_parameters if key not in exposed and key.tool_name in exposed_names
+        )
+        if replaced:
+            raise WorkflowAgentDifyToolsBuildError(
+                ToolProblem.BINDING_INVALID,
+                f"Dify Tool {replaced[0]!r} now uses a different provider than its workflow variable bindings. "
+                "Bind the parameters again.",
+            )
+
+    @staticmethod
+    def _apply_bound_parameters(
+        tool_config: AgentSoulDifyToolConfig, tool_runtime: Tool, bound_parameters: Mapping[str, JsonValue]
+    ) -> None:
+        """Store converted bound values as runtime parameters of the freshly built tool runtime.
+
+        Every bound name must be a declared parameter of a supported type, and a
+        required one needs a value even when the tool declares a default. Violations
+        raise WorkflowAgentDifyToolsBuildError without the rejected value. An
+        optional parameter without a value is removed, so no saved value applies.
+        """
+        if not bound_parameters:
+            return
+        declared = {parameter.name: parameter for parameter in tool_runtime.get_merged_runtime_parameters()}
+        runtime = tool_runtime.runtime
+        for name, value in bound_parameters.items():
+            parameter = declared.get(name)
+            target = f"{tool_config.tool_name}.{name}"
+            if (
+                runtime is None
+                or parameter is None
+                or parameter.type in _UNBINDABLE_PARAMETER_TYPES
+                or (name == "resource" and tool_config.is_research_tool(tool_config.tool_name))
+            ):
+                raise WorkflowAgentDifyToolsBuildError(
+                    ToolProblem.BINDING_INVALID, f"Tool parameter {target} cannot be bound to a workflow variable."
+                )
+            if is_missing_setting(value):
+                if parameter.required:
+                    raise WorkflowAgentDifyToolsBuildError(
+                        ToolProblem.BINDING_UNRESOLVED,
+                        f"The workflow variable bound to required tool parameter {target} is empty.",
+                    )
+                runtime.runtime_parameters.pop(name, None)
+            else:
+                try:
+                    runtime.runtime_parameters[name] = parameter.init_frontend_parameter(value)
+                except (TypeError, ValueError):
+                    # Do not chain: conversion errors can quote the rejected value.
+                    raise WorkflowAgentDifyToolsBuildError(
+                        ToolProblem.BINDING_INVALID,
+                        f"The workflow variable bound to tool parameter {target} has an unsupported value.",
+                    ) from None
 
     def _expand_provider_entries(
         self,
@@ -478,10 +591,14 @@ class WorkflowAgentDifyToolsBuilder:
 
     @staticmethod
     def _to_agent_tool_entity(
-        tool_config: AgentSoulDifyToolConfig, *, knowledge_fs_space_id: str | None
+        tool_config: AgentSoulDifyToolConfig,
+        *,
+        knowledge_fs_space_id: str | None,
+        bound_parameters: Mapping[str, JsonValue],
     ) -> AgentToolEntity:
         assert tool_config.tool_name is not None
-        tool_parameters: dict[str, Any] = dict(tool_config.runtime_parameters)
+        # A bound value replaces the Agent's saved one, also when it resolved to nothing.
+        tool_parameters: dict[str, Any] = {**tool_config.runtime_parameters, **bound_parameters}
         if tool_config.is_research_tool(tool_config.tool_name):
             if knowledge_fs_space_id is None:
                 raise WorkflowAgentDifyToolsBuildError(ToolProblem.KNOWLEDGE, REMEDIATION[ToolProblem.KNOWLEDGE])
@@ -557,6 +674,8 @@ class WorkflowAgentDifyToolsBuilder:
         tool_config: AgentSoulDifyToolConfig,
         tool_runtime: Tool,
         exposed_name: str,
+        *,
+        bound_parameters: Mapping[str, JsonValue],
     ) -> DifyPluginToolConfig:
         runtime = tool_runtime.runtime
         if runtime is None:
@@ -572,7 +691,7 @@ class WorkflowAgentDifyToolsBuilder:
                 "agent_tool_config_invalid",
                 f"Dify Tool {tool_config.tool_name!r} has no plugin installation identity.",
             )
-        parameters = self._prepared_parameters(tool_runtime)
+        parameters = self._prepared_parameters(tool_runtime, bound_parameters)
         runtime_parameters = self._runtime_parameters(tool_runtime, parameters)
         description = self._description(tool_config, tool_runtime)
 
@@ -587,8 +706,11 @@ class WorkflowAgentDifyToolsBuilder:
             credentials=self._normalize_credentials(runtime.credentials, tool_name=exposed_name),
             runtime_parameters=runtime_parameters,
             parameters=parameters,
-            parameters_json_schema=self._plugin_parameters_json_schema(tool_runtime, parameters),
+            parameters_json_schema=self._without_bound_parameters(
+                self._plugin_parameters_json_schema(tool_runtime, parameters), bound_parameters
+            ),
             max_calls_per_run=tool_config.max_calls_per_run,
+            bound_parameters=sorted(bound_parameters),
         )
 
     def _to_core_backend_tool_config(
@@ -596,9 +718,11 @@ class WorkflowAgentDifyToolsBuilder:
         tool_config: AgentSoulDifyToolConfig,
         tool_runtime: Tool,
         exposed_name: str,
+        *,
+        bound_parameters: Mapping[str, JsonValue],
         description: str | None = None,
     ) -> DifyCoreToolConfig:
-        parameters = self._prepared_parameters(tool_runtime)
+        parameters = self._prepared_parameters(tool_runtime, bound_parameters)
         return DifyCoreToolConfig(
             provider_type=_CORE_TOOL_PROVIDER_TYPES[tool_config.provider_type],
             provider_id=self._provider_id(tool_config),
@@ -608,8 +732,11 @@ class WorkflowAgentDifyToolsBuilder:
             description=description or self._description(tool_config, tool_runtime),
             runtime_parameters=self._runtime_parameters(tool_runtime, parameters),
             parameters=parameters,
-            parameters_json_schema=tool_runtime.get_llm_parameters_json_schema(),
+            parameters_json_schema=self._without_bound_parameters(
+                tool_runtime.get_llm_parameters_json_schema(), bound_parameters
+            ),
             max_calls_per_run=tool_config.max_calls_per_run,
+            bound_parameters=sorted(bound_parameters),
         )
 
     @staticmethod
@@ -622,9 +749,28 @@ class WorkflowAgentDifyToolsBuilder:
         return tool_config.credential_type
 
     @staticmethod
-    def _prepared_parameters(tool_runtime: Tool) -> list[DifyPluginToolParameter]:
+    def _without_bound_parameters(schema: dict[str, Any], bound_parameters: Mapping[str, JsonValue]) -> dict[str, Any]:
+        """Return the model-visible schema without the parameters the workflow supplies."""
+        if not bound_parameters:
+            return schema
+        properties = schema.get("properties") or {}
+        required = schema.get("required") or []
+        return {
+            **schema,
+            "properties": {name: value for name, value in properties.items() if name not in bound_parameters},
+            "required": [name for name in required if name not in bound_parameters],
+        }
+
+    @staticmethod
+    def _prepared_parameters(
+        tool_runtime: Tool, bound_parameters: Mapping[str, JsonValue]
+    ) -> list[DifyPluginToolParameter]:
+        """Return the visible declarations; a bound one becomes a hidden input, whatever form it declared."""
         return [
-            DifyPluginToolParameter.model_validate(parameter.model_dump(mode="json"))
+            DifyPluginToolParameter.model_validate(
+                parameter.model_dump(mode="json")
+                | ({"form": DifyPluginToolParameterForm.FORM} if parameter.name in bound_parameters else {})
+            )
             for parameter in visible_parameters(
                 tool_runtime.get_merged_runtime_parameters(),
                 tool_runtime.runtime.runtime_parameters if tool_runtime.runtime else {},

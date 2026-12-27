@@ -26,6 +26,8 @@ class ToolProblem(StrEnum):
     INVALID_SELECTOR = "agent_tool_selector_invalid"
     INVALID_VALUE = "agent_tool_config_invalid"
     DYNAMIC = "agent_tool_options_pending"
+    BINDING_INVALID = "agent_tool_parameter_binding_invalid"
+    BINDING_UNRESOLVED = "agent_tool_parameter_binding_unresolved"
 
 
 REMEDIATION = {
@@ -42,6 +44,8 @@ REMEDIATION = {
     ToolProblem.INVALID_SELECTOR: "Select a valid model or app.",
     ToolProblem.INVALID_VALUE: "Correct the tool setting.",
     ToolProblem.DYNAMIC: "Dynamic options could not be verified. Refresh the options and retry.",
+    ToolProblem.BINDING_INVALID: "Bind the parameter again or remove the binding.",
+    ToolProblem.BINDING_UNRESOLVED: "Bind the parameter to a workflow variable that has a value.",
 }
 
 

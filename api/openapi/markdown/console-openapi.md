@@ -45436,6 +45436,7 @@ The Workflow log export is not ready for download.
 | previous_node_output_refs | [ [WorkflowPreviousNodeOutputRef](#workflowpreviousnodeoutputref) ] |  | No |
 | schema_version | integer, <br>**Default:** 1 |  | No |
 | session_generation | string | Server-managed session generation. Empty preserves the scope of legacy Chatflow nodes. | No |
+| tool_parameter_bindings | [ [WorkflowToolParameterBinding](#workflowtoolparameterbinding) ] | Tool parameters supplied by workflow variables. The model neither sees nor sets them. | No |
 | workflow_prompt | string |  | No |
 
 #### WorkflowNodeJobMetadata
@@ -45938,6 +45939,23 @@ Workflow run not found.
 | retry_index | integer |  | No |
 | status | string |  | No |
 | title | string |  | No |
+
+#### WorkflowToolParameterBinding
+
+Bind one Agent tool parameter to a workflow variable for this node only.
+
+The binding belongs to the workflow node, so a reusable Agent can serve
+several workflows that each supply their own variable. Drafts may keep an
+empty ``value_selector`` while the editor picks a variable; publication and
+execution require a complete one.
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| parameter_name | string |  | Yes |
+| provider_id | string |  | Yes |
+| provider_type | [ToolProviderType](#toolprovidertype) |  | Yes |
+| tool_name | string |  | Yes |
+| value_selector | [ string ] |  | No |
 
 #### WorkflowToolParameterConfiguration
 

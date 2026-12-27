@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import re
 from enum import StrEnum
-from typing import Annotated, Any, Final, Literal, NotRequired, Self, TypedDict
+from typing import Annotated, Any, Final, Literal, NamedTuple, NotRequired, Self, TypedDict
 from uuid import UUID
 
 from pydantic import (
+    AfterValidator,
     BaseModel,
     ConfigDict,
     Field,
@@ -1317,6 +1318,55 @@ def effective_declared_outputs(
     return SYSTEM_DECLARED_OUTPUTS + switch + tuple(declared_outputs)
 
 
+class AgentToolKey(NamedTuple):
+    """Identity of one concrete tool operation inside an Agent configuration."""
+
+    provider_type: ToolProviderType
+    provider_id: str
+    tool_name: str
+
+
+class WorkflowToolParameterBinding(BaseModel):
+    """Bind one Agent tool parameter to a workflow variable for this node only.
+
+    The binding belongs to the workflow node, so a reusable Agent can serve
+    several workflows that each supply their own variable. Drafts may keep an
+    empty ``value_selector`` while the editor picks a variable; publication and
+    execution require a complete one.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    provider_type: ToolProviderType
+    provider_id: str = Field(min_length=1, max_length=255)
+    tool_name: str = Field(min_length=1, max_length=255)
+    parameter_name: str = Field(min_length=1, max_length=255)
+    value_selector: list[str] = Field(default_factory=list)
+
+    @property
+    def tool_key(self) -> AgentToolKey:
+        return AgentToolKey(self.provider_type, self.provider_id, self.tool_name)
+
+    @property
+    def is_complete(self) -> bool:
+        return len(self.value_selector) >= 2 and all(part.strip() for part in self.value_selector)
+
+
+def require_unique_tool_parameter_bindings(
+    bindings: list[WorkflowToolParameterBinding],
+) -> list[WorkflowToolParameterBinding]:
+    """Return the bindings unchanged, or raise ValueError when a parameter has two sources."""
+    targets = {(binding.tool_key, binding.parameter_name) for binding in bindings}
+    if len(targets) != len(bindings):
+        raise ValueError("each tool parameter can be bound to only one workflow variable")
+    return bindings
+
+
+WorkflowToolParameterBindings = Annotated[
+    list[WorkflowToolParameterBinding], AfterValidator(require_unique_tool_parameter_bindings)
+]
+
+
 class WorkflowNodeJobConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -1338,6 +1388,10 @@ class WorkflowNodeJobConfig(BaseModel):
     previous_node_output_refs: list[WorkflowPreviousNodeOutputRef] = Field(default_factory=list)
     declared_outputs: list[DeclaredOutputConfig] = Field(default_factory=list)
     output_routes: WorkflowOutputRoutes = Field(default_factory=WorkflowOutputRoutes)
+    tool_parameter_bindings: WorkflowToolParameterBindings = Field(
+        default_factory=list,
+        description="Tool parameters supplied by workflow variables. The model neither sees nor sets them.",
+    )
     human_contacts: list[AgentHumanContactConfig] = Field(default_factory=list)
     metadata: WorkflowNodeJobMetadata = Field(default_factory=WorkflowNodeJobMetadata)
 

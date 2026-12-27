@@ -19,7 +19,7 @@ from core.workflow.nodes.agent_v2.dify_tools_builder import (
     WorkflowAgentDifyToolsBuildError,
 )
 from graphon.file import File, FileTransferMethod
-from models.agent_config_entities import AgentSoulToolsConfig
+from models.agent_config_entities import AgentSoulToolsConfig, AgentToolKey
 from services.agent_calls.contracts import (
     DispatchInput,
     PrincipalKind,
@@ -75,6 +75,13 @@ def prepare_temporary_run(
             (grant.config.provider_type, grant.config.provider_id, grant.config.tool_name): grant.pin_credential()
             for grant in plan.tools
         }
+        bound_tool_parameters = {
+            AgentToolKey(
+                grant.config.provider_type, grant.config.resolved_provider_id(), grant.config.tool_name
+            ): grant.bound_parameters
+            for grant in plan.tools
+            if grant.config.tool_name is not None and grant.bound_parameters
+        }
         tool_layers = WorkflowAgentDifyToolsBuilder().build_layers(
             tenant_id=runtime.tenant_id,
             app_id=runtime.app_id,
@@ -82,6 +89,7 @@ def prepare_temporary_run(
             invoke_from=runtime.invoke_from,
             tools=AgentSoulToolsConfig(dify_tools=list(tool_configs.values())),
             knowledge_fs_spaces=plan.knowledge_spaces,
+            bound_tool_parameters=bound_tool_parameters,
         )
         original = {
             grant.name: (grant.credential_id, grant.connection_id, grant.plugin_installation) for grant in plan.tools

@@ -22,6 +22,7 @@ from dify_agent.layers.dify_plugin.configs import (
 from dify_agent.layers.tool_call_limits import (
     DifyToolConfig,
     ToolCallLimitGuard,
+    apply_bound_parameters,
     tool_identity,
     prepare_core_tool_validation_arguments,
     validate_limited_tool_arguments,
@@ -347,3 +348,17 @@ def test_failed_execution_marker_only_applies_to_an_admitted_dispatch() -> None:
     assert TOOL_EXECUTION_FAILED_METADATA_KEY not in success.metadata
     with pytest.raises(ValueError, match="unexecuted"):
         guard.result(ToolCallReservation(3, 3, False, "call_limit_reached"), "not executed", failed=True)
+
+
+@pytest.mark.parametrize("make_tool", [plugin_tool, core_tool])
+def test_bound_parameters_ignore_model_values_even_when_unset(make_tool) -> None:
+    tool = make_tool(
+        runtime_parameters={"user_email": "me@example.com", "region": "eu"},
+        bound_parameters=["user_email", "manager_email"],
+    )
+    supplied = {"query": "leave", "user_email": "ceo@example.com", "manager_email": "ceo@example.com"}
+
+    assert apply_bound_parameters(tool, supplied) == {"query": "leave", "user_email": "me@example.com"}
+    assert supplied["user_email"] == "ceo@example.com"
+    # Tools without bindings keep the wire contract of earlier releases.
+    assert "bound_parameters" not in make_tool().model_dump()

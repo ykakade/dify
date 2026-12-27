@@ -2608,3 +2608,32 @@ def test_buffered_run_history_marks_details_cut_by_the_budget(monkeypatch: pytes
     # The arguments are larger than their marker; the short output is kept whole.
     assert (cut["data"]["tool_input"], cut["data"]["tool_input_truncated"]) == ("", True)
     assert cut["data"]["tool_output"] == "a.txt"
+
+
+def test_tool_parameter_bindings_are_single_step_debug_inputs():
+    def binding(name, selector):
+        return {
+            "provider_type": "api",
+            "provider_id": "hr",
+            "tool_name": "leave_balance",
+            "parameter_name": name,
+            "value_selector": selector,
+        }
+
+    mapping = DifyAgentNode._extract_variable_selector_to_variable_mapping(
+        graph_config={},
+        node_id="agent-node",
+        node_data={
+            "agent_task": "{{#previous.report#}}",
+            "agent_tool_parameter_bindings": [
+                binding("email", ["start", "user_email"]),
+                binding("user", ["sys", "user_id"]),
+                binding("draft", []),
+            ],
+        },
+    )
+    assert mapping == {
+        "agent-node.#previous.report#": ["previous", "report"],
+        "agent-node.#start.user_email#": ["start", "user_email"],
+        "agent-node.#sys.user_id#": ["sys", "user_id"],
+    }

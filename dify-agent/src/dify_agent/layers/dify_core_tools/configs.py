@@ -36,6 +36,8 @@ class DifyCoreToolConfig(BaseModel):
     parameters_json_schema: dict[str, JsonValue] = Field(default_factory=_default_parameters_json_schema)
     # None leaves this operation unlimited and preserves pre-limit wire contracts.
     max_calls_per_run: int | None = Field(default=None, strict=True, gt=0, exclude_if=lambda value: value is None)
+    # Parameters the caller fixed for this run. Their only source is ``runtime_parameters``.
+    bound_parameters: list[str] = Field(default_factory=list, exclude_if=lambda value: not value)
 
     model_config: ClassVar[ConfigDict] = ConfigDict(extra="forbid", arbitrary_types_allowed=True)
 

@@ -1159,7 +1159,8 @@ class DifyAgentNode(Node[DifyAgentNodeData]):
 
         Task mentions use the publish parser. Enabled route conditions use
         Graphon template selectors, including environment and system variables;
-        disabled jobs do not load their saved conditions. Both parsers produce
+        disabled jobs do not load their saved conditions. Complete tool parameter
+        bindings contribute their selectors unchanged. All sources produce
         selectors without loading or modifying the referenced values.
         """
         del graph_config
@@ -1167,9 +1168,13 @@ class DifyAgentNode(Node[DifyAgentNodeData]):
         if isinstance(node_data, Mapping):
             task = node_data.get("agent_task", "")
             routes = WorkflowOutputRoutes.model_validate(node_data.get("agent_output_routes", {}))
+            tool_bindings = WorkflowNodeJobConfig.model_validate(
+                {"tool_parameter_bindings": node_data.get("agent_tool_parameter_bindings") or []}
+            ).tool_parameter_bindings
         else:
             task = node_data.agent_task
             routes = node_data.agent_output_routes
+            tool_bindings = node_data.agent_tool_parameter_bindings
         selectors = list(extract_workflow_node_output_selectors(task))
         if routes.enabled:
             for route in routes.routes:
@@ -1177,4 +1182,5 @@ class DifyAgentNode(Node[DifyAgentNodeData]):
                     tuple(selector.value_selector)
                     for selector in VariableTemplateParser(template=route.name).extract_variable_selectors()
                 )
+        selectors.extend(tuple(binding.value_selector) for binding in tool_bindings if binding.is_complete)
         return {f"{node_id}.#{'.'.join(selector)}#": list(selector) for selector in dict.fromkeys(selectors)}

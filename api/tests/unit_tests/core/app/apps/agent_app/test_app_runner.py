@@ -10,6 +10,7 @@ from collections.abc import Callable, Iterator, Mapping
 from dataclasses import replace
 from datetime import timedelta
 from decimal import Decimal
+from types import MappingProxyType
 from typing import Any, override
 from uuid import uuid4
 
@@ -95,7 +96,7 @@ from core.app.entities.queue_entities import (
 )
 from core.app.llm.model_access import ModelRuntimeProfile
 from core.tools.entities.common_entities import I18nObject, I18nObjectDict
-from core.workflow.nodes.agent_v2.dify_tools_builder import WorkflowAgentToolLayers
+from core.workflow.nodes.agent_v2.dify_tools_builder import BoundToolParameters, WorkflowAgentToolLayers
 from graphon.model_runtime.entities.llm_entities import LLMResult, LLMUsage
 from graphon.model_runtime.entities.message_entities import PromptMessageContentUnionTypes
 from graphon.model_runtime.errors.invoke import InvokeRateLimitError
@@ -163,8 +164,9 @@ class _NoToolsBuilder:
         tools: AgentSoulToolsConfig,
         invoke_from: InvokeFrom,
         knowledge_fs_spaces: tuple[AgentKnowledgeSpaceConfig, ...] = (),
+        bound_tool_parameters: BoundToolParameters = MappingProxyType({}),
     ) -> WorkflowAgentToolLayers:
-        del tenant_id, app_id, user_id, tools, invoke_from, knowledge_fs_spaces
+        del tenant_id, app_id, user_id, tools, invoke_from, knowledge_fs_spaces, bound_tool_parameters
         return WorkflowAgentToolLayers(tool_labels=self.tool_labels)
 
 

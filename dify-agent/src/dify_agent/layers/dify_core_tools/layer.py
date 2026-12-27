@@ -36,6 +36,7 @@ from dify_agent.layers.dify_core_tools.configs import (
 from dify_agent.layers.execution_context import DifyExecutionContextLayerConfig
 from dify_agent.layers.tool_call_limits import (
     ToolCallLimitGuard,
+    apply_bound_parameters,
     prepare_core_tool_validation_arguments,
     validate_limited_tool_arguments,
 )
@@ -101,6 +102,7 @@ class Toolset(FunctionToolset[Deps]):
 
         async def invoke_tool(_ctx: RunContext[Deps], **tool_arguments: object) -> str | ToolReturn:
             """Validate before reserving, then dispatch only an authoritative admission."""
+            tool_arguments = apply_bound_parameters(tool_config, tool_arguments)
             reservation = None
             failed = False
             try:
