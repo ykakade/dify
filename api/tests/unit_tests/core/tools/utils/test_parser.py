@@ -1,3 +1,5 @@
+import json
+from copy import deepcopy
 from json.decoder import JSONDecodeError
 from typing import Any, NotRequired, TypedDict
 from unittest.mock import patch
@@ -599,3 +601,99 @@ paths:
     assert schema_type == ApiProviderSchemaType.SWAGGER
     assert [bundle.server_url for bundle in bundles] == ["https://petstore.example.com/v2/pet/{petId}"]
     assert bundles[0].operation_id == "getPetById"
+
+
+def _composed_openapi(body_schema: dict[str, Any]) -> dict[str, Any]:
+    """An operation in the style FastAPI and Pydantic generate, with shared component schemas."""
+    return {
+        "openapi": "3.1.0",
+        "info": {"title": "Orders", "version": "1.0.0"},
+        "servers": [{"url": "https://api.example.com"}],
+        "paths": {
+            "/orders": {
+                "post": {
+                    "operationId": "createOrder",
+                    "parameters": [
+                        {"name": "limit", "in": "query", "schema": {"$ref": "#/components/schemas/PageLimit"}},
+                        {"$ref": "#/components/parameters/DryRun"},
+                    ],
+                    "requestBody": {"content": {"application/json": {"schema": body_schema}}},
+                }
+            }
+        },
+        "components": {
+            "parameters": {
+                "DryRun": {
+                    "name": "dry_run",
+                    "in": "query",
+                    "schema": {"allOf": [{"$ref": "#/components/schemas/Flag"}]},
+                }
+            },
+            "schemas": {
+                "PageLimit": {"type": "integer", "default": 20},
+                "Flag": {"type": "boolean", "default": False, "description": "A flag"},
+                "Quantity": {"type": "integer", "default": 1, "description": "Units"},
+                "BinaryUpload": {"type": "string", "format": "binary"},
+                "Order": _ORDER_SCHEMA,
+            },
+        },
+    }
+
+
+_ORDER_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "required": ["quantity"],
+    "properties": {
+        "quantity": {"$ref": "#/components/schemas/Quantity"},
+        "express": {"description": "Use express shipping", "allOf": [{"$ref": "#/components/schemas/Flag"}]},
+        "attachments": {"type": "array", "items": {"$ref": "#/components/schemas/BinaryUpload"}},
+    },
+}
+
+
+@pytest.mark.parametrize(
+    "body_schema",
+    [
+        pytest.param(_ORDER_SCHEMA, id="inline"),
+        pytest.param({"$ref": "#/components/schemas/Order"}, id="referenced"),
+        pytest.param({"allOf": [{"$ref": "#/components/schemas/Order"}]}, id="composed"),
+    ],
+)
+def test_parse_openapi_resolves_composed_schemas(body_schema: dict[str, Any]) -> None:
+    openapi = _composed_openapi(body_schema)
+    original = deepcopy(openapi)
+
+    (bundle,) = ApiBasedToolSchemaParser.parse_openapi_to_tool_bundle(openapi)
+
+    assert [(p.name, p.type, p.default, p.required, p.llm_description) for p in bundle.parameters or []] == [
+        ("limit", ToolParameter.ToolParameterType.NUMBER, 20, False, None),
+        ("dry_run", ToolParameter.ToolParameterType.BOOLEAN, False, False, None),
+        ("quantity", ToolParameter.ToolParameterType.NUMBER, 1, True, "Units"),
+        ("express", ToolParameter.ToolParameterType.BOOLEAN, False, False, "Use express shipping"),
+        ("attachments", ToolParameter.ToolParameterType.FILES, None, False, ""),
+    ]
+    assert "$ref" not in json.dumps(bundle.openapi)
+    assert openapi == original
+
+
+def test_parse_openapi_terminates_on_recursive_body_schema() -> None:
+    openapi = _composed_openapi({"$ref": "#/components/schemas/Node"})
+    openapi["components"]["schemas"]["Node"] = {
+        "type": "object",
+        "properties": {
+            "parent": {"$ref": "#/components/schemas/Node"},
+            "children": {"type": "array", "items": {"$ref": "#/components/schemas/Node"}},
+        },
+    }
+
+    (bundle,) = ApiBasedToolSchemaParser.parse_openapi_to_tool_bundle(openapi)
+
+    assert [p.name for p in bundle.parameters or []] == ["limit", "dry_run", "parent", "children"]
+    assert json.loads(json.dumps(bundle.openapi)) == bundle.openapi
+
+
+def test_parse_openapi_reports_a_missing_body_schema() -> None:
+    openapi = _composed_openapi({"$ref": "#/components/schemas/Missing"})
+
+    with pytest.raises(LookupError, match="Cannot resolve reference #/components/schemas/Missing"):
+        ApiBasedToolSchemaParser.auto_parse_to_tool_bundle(json.dumps(openapi))

@@ -13,6 +13,7 @@ from core.tools.entities.common_entities import I18nObject
 from core.tools.entities.tool_bundle import ApiToolBundle
 from core.tools.entities.tool_entities import ApiProviderSchemaType, ToolParameter
 from core.tools.errors import ToolApiSchemaError, ToolNotSupportedError, ToolProviderNotFoundError
+from core.tools.utils.openapi_schema import resolve_body_schema, resolve_reference, resolve_schema
 
 
 class InterfaceDict(TypedDict):
@@ -34,6 +35,14 @@ class ApiBasedToolSchemaParser:
     def parse_openapi_to_tool_bundle(
         openapi: Mapping[str, Any], extra_info: dict[str, Any] | None = None, warning: dict[str, Any] | None = None
     ) -> list[ApiToolBundle]:
+        """
+        Build one tool bundle per operation of a parsed OpenAPI document.
+
+        Local ``$ref`` and ``allOf`` schemas of parameters and request bodies are resolved both in the tool parameters
+        and in the operation stored on the bundle, which ``ApiTool`` reads again to build the request. ``openapi`` is
+        not modified. Raises ``ToolProviderNotFoundError`` when no server is declared and ``LookupError`` when a
+        referenced parameter or request body schema does not exist in the document.
+        """
         warning = warning if warning is not None else {}
         extra_info = extra_info if extra_info is not None else {}
 
@@ -60,7 +69,7 @@ class ApiBasedToolSchemaParser:
                         {
                             "path": path,
                             "method": method,
-                            "operation": path_item[method],
+                            "operation": dict(path_item[method]),
                         }
                     )
 
@@ -70,13 +79,10 @@ class ApiBasedToolSchemaParser:
             # convert parameters
             parameters = []
             if "parameters" in interface["operation"]:
-                for i, parameter in enumerate(interface["operation"]["parameters"]):
-                    if "$ref" in parameter:
-                        root = openapi
-                        reference = parameter["$ref"].split("/")[1:]
-                        for ref in reference:
-                            root = root[ref]
-                        interface["operation"]["parameters"][i] = root
+                interface["operation"]["parameters"] = [
+                    ApiBasedToolSchemaParser._resolve_parameter(openapi, parameter)
+                    for parameter in interface["operation"]["parameters"]
+                ]
                 for parameter in interface["operation"]["parameters"]:
                     # Handle complex type defaults that are not supported by PluginParameter
                     default_value = None
@@ -110,42 +116,15 @@ class ApiBasedToolSchemaParser:
             if "requestBody" in interface["operation"]:
                 request_body = interface["operation"]["requestBody"]
                 if "content" in request_body:
+                    request_body = {**request_body, "content": dict(request_body["content"])}
+                    interface["operation"]["requestBody"] = request_body
                     for content_type, content in request_body["content"].items():
-                        # if there is a reference, get the reference and overwrite the content
                         if "schema" not in content:
                             continue
 
-                        if "$ref" in content["schema"]:
-                            # get the reference
-                            root = openapi
-                            reference = content["schema"]["$ref"].split("/")[1:]
-                            for ref in reference:
-                                root = root[ref]
-                            # overwrite the content
-                            interface["operation"]["requestBody"]["content"][content_type]["schema"] = root
-
-                            # handle allOf reference in schema properties
-                            for prop_dict in root.get("properties", {}).values():
-                                for item in prop_dict.get("allOf", []):
-                                    if "$ref" in item:
-                                        ref_schema = openapi
-                                        reference = item["$ref"].split("/")[1:]
-                                        for ref in reference:
-                                            ref_schema = ref_schema[ref]
-                                    else:
-                                        ref_schema = item
-                                    for key, value in ref_schema.items():
-                                        if isinstance(value, list):
-                                            if key not in prop_dict:
-                                                prop_dict[key] = []
-                                            # extends list field
-                                            if isinstance(prop_dict[key], list):
-                                                prop_dict[key].extend(value)
-                                        elif key not in prop_dict:
-                                            # add new field
-                                            prop_dict[key] = value
-                                if "allOf" in prop_dict:
-                                    del prop_dict["allOf"]
+                        # ApiTool reads the stored operation again, so it needs the resolved schema too
+                        body_schema = resolve_body_schema(openapi, content["schema"])
+                        request_body["content"][content_type] = {**content, "schema": body_schema}
 
                         # parse body parameters
                         if "schema" in interface["operation"]["requestBody"]["content"][content_type]:
@@ -219,6 +198,18 @@ class ApiBasedToolSchemaParser:
             )
 
         return bundles
+
+    @staticmethod
+    def _resolve_parameter(openapi: Mapping[str, Any], parameter: Mapping[str, Any]) -> dict[str, Any]:
+        """
+        Return a copy of a parameter with its own ``$ref`` and the ``$ref``/``allOf`` of its schema resolved.
+
+        Raises ``LookupError`` when the parameter itself is a reference that cannot be resolved.
+        """
+        resolved = dict(resolve_reference(openapi, parameter["$ref"]) if "$ref" in parameter else parameter)
+        if "schema" in resolved:
+            resolved["schema"] = resolve_schema(openapi, resolved["schema"])
+        return resolved
 
     @staticmethod
     def _resolve_server_url(server: Mapping[str, Any]) -> str:

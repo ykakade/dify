@@ -162,6 +162,67 @@ class TestApiToolRequestAssemblyCases:
         assert isinstance(sent_bodies[0]["amount"], (int, float))
 
     @staticmethod
+    def test_imported_component_schemas_shape_the_request(monkeypatch: pytest.MonkeyPatch) -> None:
+        """Types and defaults behind ``$ref`` and ``allOf`` apply when the imported tool is invoked."""
+        schema: dict[str, Any] = {
+            "openapi": "3.1.0",
+            "info": {"title": "Orders", "version": "1.0.0"},
+            "servers": [{"url": "https://api.example.com"}],
+            "paths": {
+                "/orders": {
+                    "post": {
+                        "operationId": "create_order",
+                        "parameters": [
+                            {"name": "limit", "in": "query", "schema": {"$ref": "#/components/schemas/PageLimit"}}
+                        ],
+                        "requestBody": {
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "object",
+                                        "properties": {
+                                            "quantity": {"$ref": "#/components/schemas/Quantity"},
+                                            "address": {"allOf": [{"$ref": "#/components/schemas/Address"}]},
+                                            "priority": {"$ref": "#/components/schemas/Priority"},
+                                            "status": {"$ref": "#/components/schemas/Status"},
+                                        },
+                                    }
+                                }
+                            }
+                        },
+                    }
+                }
+            },
+            "components": {
+                "schemas": {
+                    "PageLimit": {"type": "integer", "default": 20},
+                    "Quantity": {"type": "integer"},
+                    "Address": {"type": "object", "properties": {"city": {"type": "string"}}},
+                    "Priority": {"type": "integer", "default": 3},
+                    "Status": {"enum": ["open", "closed"]},
+                }
+            },
+        }
+        bundle = ApiBasedToolSchemaParser.parse_openapi_to_tool_bundle(schema)[0]
+        tool = _build_tool(openapi=bundle.openapi)
+        requests: list[httpx.Request] = []
+
+        def capture_request(request: httpx.Request) -> httpx.Response:
+            requests.append(request)
+            return httpx.Response(200)
+
+        with httpx.Client(transport=httpx.MockTransport(capture_request)) as client:
+            monkeypatch.setattr("core.helper.ssrf_proxy._get_ssrf_client", lambda ssl_verify_enabled: client)
+            tool.do_http_request(
+                bundle.server_url, "POST", {}, {"quantity": "2", "address": '{"city": "Paris"}', "status": "open"}
+            )
+
+        assert [dict(request.url.params) for request in requests] == [{"limit": "20"}]
+        assert [json.loads(request.content) for request in requests] == [
+            {"quantity": 2, "address": {"city": "Paris"}, "priority": 3, "status": "open"}
+        ]
+
+    @staticmethod
     @pytest.mark.parametrize("schema", [{"type": "number"}, {"anyOf": [{"type": "number"}]}])
     def test_invalid_number_body_keeps_existing_fallback(schema: dict[str, Any]) -> None:
         tool = _build_tool()
