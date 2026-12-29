@@ -146,14 +146,17 @@ class ParagraphIndexProcessor(BaseIndexProcessor):
         session: Session,
     ) -> None:
         if dataset.indexing_technique == IndexTechniqueType.HIGH_QUALITY:
+            vector_type, upload_file_keys = self._read_vector_load_context(
+                dataset, multimodal_documents, session=session
+            )
             vector = (
-                self._load_vector_factory(dataset, session)
+                self._load_vector_factory(dataset, vector_type)
                 if self._load_vector_factory is not None
-                else Vector(dataset, session=session)
+                else Vector(dataset, session=None, vector_type=vector_type)
             )
             vector.create(documents)
             if multimodal_documents and dataset.is_multimodal:
-                vector.create_multimodal(multimodal_documents)
+                vector.create_multimodal(multimodal_documents, upload_file_keys=upload_file_keys)
             with_keywords = False
         if with_keywords:
             keyword = Keyword(dataset)

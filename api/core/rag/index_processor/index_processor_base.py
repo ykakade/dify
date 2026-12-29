@@ -15,8 +15,10 @@ from sqlalchemy.orm import Session
 from werkzeug.http import parse_options_header
 
 from configs import dify_config
+from core.db.session_factory import sessionmaker_for
 from core.entities.knowledge_entities import PreviewDetail
 from core.file import remote_fetcher
+from core.rag.datasource.vdb.vector_factory import Vector
 from core.rag.index_processor.constant.doc_type import DocType
 from core.rag.models.document import AttachmentDocument, Document
 from core.rag.splitter.fixed_text_splitter import (
@@ -35,10 +37,10 @@ from services.file_service import UploadFileCreator
 
 if TYPE_CHECKING:
     from core.model_manager import ModelInstance
-    from core.rag.datasource.vdb.vector_factory import Vector
 
 
-type LoadVectorFactory = Callable[[Dataset, Session], Vector]
+# Builds the vector index from the dataset and its resolved vector store type.
+type LoadVectorFactory = Callable[[Dataset, str], Vector]
 
 
 class SummaryIndexSettingDict(TypedDict):
@@ -114,7 +116,49 @@ class BaseIndexProcessor(ABC):
         *,
         session: Session,
     ) -> None:
+        """Write documents to the dataset's vector index or keyword table.
+
+        Precondition: the caller has ended the transaction that read ``dataset`` and
+        ``documents``. Embedding, vector store writes and the keyword writer lock can
+        take minutes, and a transaction left open pins a pooled connection for all of it.
+        Postcondition: a vector load runs no statement on ``session``. A keyword load can
+        leave uncommitted rows on it. In both cases the caller commits or rolls back.
+        """
         raise NotImplementedError
+
+    def _read_vector_load_context(
+        self,
+        dataset: Dataset,
+        multimodal_documents: list[AttachmentDocument] | None,
+        *,
+        session: Session,
+    ) -> tuple[str, dict[str, str]]:
+        """Return the vector store type and the storage key of each attachment by upload file ID.
+
+        The lookups use a short session on the same bind as ``session``. Postcondition: that
+        session is closed, so the caller can embed and write vectors without a connection.
+        Attachments without an upload file in the dataset's tenant are left out of the keys.
+        """
+        attachment_ids = (
+            {str(document.metadata["doc_id"]) for document in multimodal_documents}
+            if multimodal_documents and dataset.is_multimodal
+            else set[str]()
+        )
+        with sessionmaker_for(session)() as lookup_session:
+            vector_type = Vector.resolve_vector_type(
+                dataset,
+                session=lookup_session,
+                vector_store=dify_config.VECTOR_STORE,
+                whitelist_enabled=dify_config.VECTOR_STORE_WHITELIST_ENABLE is True,
+            )
+            if not attachment_ids:
+                return vector_type, {}
+            upload_files = lookup_session.execute(
+                select(UploadFile.id, UploadFile.key).where(
+                    UploadFile.id.in_(attachment_ids), UploadFile.tenant_id == dataset.tenant_id
+                )
+            )
+            return vector_type, {str(file_id): key for file_id, key in upload_files}
 
     @abstractmethod
     def clean(

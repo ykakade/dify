@@ -6,7 +6,7 @@ from contextlib import contextmanager
 from unittest.mock import MagicMock, patch
 
 import pytest
-from sqlalchemy import event
+from sqlalchemy import event, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from core.rag.index_processor.constant.index_type import IndexStructureType
@@ -122,7 +122,7 @@ def test_enable_segment_commits_index_rows_after_loading(
         processor_factory.return_value.init_index_processor.return_value = index_processor
         enable_segment_to_index_task.run(segment.id)
 
-    assert phase_events == ["load", "commit", "summary"]
+    assert phase_events == ["commit", "load", "commit", "summary"]
     enable_summaries.assert_called_once()
     assert enable_summaries.call_args.kwargs["dataset"].id == dataset.id
     assert enable_summaries.call_args.kwargs["segment_ids"] == [segment.id]
@@ -137,8 +137,9 @@ def test_enable_segment_rolls_back_before_error_compensation(
     phase_events: list[str] = []
     index_processor = MagicMock()
 
-    def fail_load(*_args: object, **_kwargs: object) -> None:
+    def fail_load(*_args: object, session: Session, **_kwargs: object) -> None:
         phase_events.append("load")
+        session.execute(update(DocumentSegment).values(content="partial load"))
         raise RuntimeError("load failed")
 
     index_processor.load.side_effect = fail_load
@@ -160,8 +161,9 @@ def test_enable_segment_rolls_back_before_error_compensation(
     assert persisted_segment.enabled is False
     assert persisted_segment.status == SegmentStatus.ERROR
     assert persisted_segment.error == "load failed"
+    assert persisted_segment.content == "content"
     assert persisted_segment.disabled_at is not None
-    assert phase_events == ["load", "rollback", "commit"]
+    assert phase_events == ["commit", "load", "rollback", "commit"]
     enable_summaries.assert_not_called()
 
 
@@ -188,7 +190,7 @@ def test_enable_segments_commits_index_rows_after_loading(
         processor_factory.return_value.init_index_processor.return_value = index_processor
         enable_segments_to_index_task.run([segment.id], dataset.id, document.id)
 
-    assert phase_events == ["load", "commit", "summary"]
+    assert phase_events == ["commit", "load", "commit", "summary"]
     enable_summaries.assert_called_once()
     assert enable_summaries.call_args.kwargs["dataset"].id == dataset.id
     assert enable_summaries.call_args.kwargs["segment_ids"] == [segment.id]

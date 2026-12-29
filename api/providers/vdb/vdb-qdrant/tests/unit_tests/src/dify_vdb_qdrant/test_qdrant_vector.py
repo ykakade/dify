@@ -15,7 +15,8 @@ from dify_vdb_qdrant import qdrant_vector as native_vector_module
 from qdrant_client.http import models as native_qdrant_models
 from qdrant_client.http.models import HasIdCondition, Record
 from sqlalchemy import create_engine, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import QueuePool
 
 from core.rag.datasource.vdb.vector_factory import Vector
 from core.rag.models.document import Document
@@ -462,7 +463,7 @@ def test_qdrant_factory_paths(
     sqlite3_session.commit()
     dataset.collection_binding_id = binding.id
     dataset.index_struct = json.dumps({"vector_store": {"class_prefix": "existing"}})
-    monkeypatch.setattr(qdrant_module.db, "session", sqlite3_session)
+    monkeypatch.setattr(qdrant_module.session_factory, "create_session", sessionmaker(bind=sqlite3_session.get_bind()))
 
     with patch.object(qdrant_module, "QdrantVector", return_value="vector") as vector_cls:
         factory.init_vector(dataset, attributes=[], embeddings=MagicMock(), session=session)
@@ -472,6 +473,35 @@ def test_qdrant_factory_paths(
     sqlite3_session.commit()
     with pytest.raises(ValueError, match="Dataset Collection Bindings does not exist"):
         factory.init_vector(dataset, attributes=[], embeddings=MagicMock(), session=session)
+
+
+def test_binding_lookup_without_a_caller_session_returns_its_connection(
+    qdrant_module: types.ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    engine = create_engine(f"sqlite:///{tmp_path / 'bindings.db'}", poolclass=QueuePool)
+    DatasetCollectionBinding.metadata.create_all(engine, tables=[DatasetCollectionBinding.__table__])
+    factory = sessionmaker(bind=engine, expire_on_commit=False)
+    monkeypatch.setattr(qdrant_module.session_factory, "create_session", factory)
+    monkeypatch.setattr(qdrant_module, "current_app", SimpleNamespace(config=SimpleNamespace(root_path="/root")))
+    binding = DatasetCollectionBinding(
+        provider_name="provider",
+        model_name="model",
+        type=CollectionBindingType.DATASET,
+        collection_name="BOUND_COLLECTION",
+    )
+    try:
+        with factory.begin() as session:
+            session.add(binding)
+        dataset = Dataset(id="dataset-1", tenant_id="tenant-1", collection_binding_id=binding.id)
+
+        monkeypatch.setattr(Vector, "get_vector_factory", staticmethod(lambda _: qdrant_module.QdrantVectorFactory))
+        vector = Vector(dataset, session=None, vector_type="qdrant")
+
+        assert vector._vector_processor.collection_name == "BOUND_COLLECTION"
+        assert isinstance(engine.pool, QueuePool)
+        assert engine.pool.checkedout() == 0
+    finally:
+        engine.dispose()
 
 
 @pytest.mark.parametrize("vector_type", [None, "qdrant"])
@@ -490,7 +520,7 @@ def test_vector_reads_uncommitted_annotation_binding(
 
     try:
         with Session(engine) as session, Session(engine) as other_session:
-            monkeypatch.setattr(qdrant_module.db, "session", other_session)
+            monkeypatch.setattr(qdrant_module.session_factory, "create_session", lambda: other_session)
             binding = DatasetCollectionBinding(
                 provider_name="provider",
                 model_name="model",

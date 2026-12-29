@@ -84,6 +84,8 @@ def deal_dataset_vector_index_task(dataset_id: str, action: str):
 
                                     documents.append(document)
                                 # save vector index
+                                # Embedding and index writes must not run inside the transaction that read these rows.
+                                session.commit()
                                 index_processor.load(dataset, documents, with_keywords=False, session=session)
                             session.execute(
                                 update(DatasetDocument)
@@ -179,6 +181,8 @@ def deal_dataset_vector_index_task(dataset_id: str, action: str):
                                             )
                                     documents.append(document)
                                 # save vector index
+                                # Embedding and index writes must not run inside the transaction that read these rows.
+                                session.commit()
                                 index_processor.load(
                                     dataset,
                                     documents,

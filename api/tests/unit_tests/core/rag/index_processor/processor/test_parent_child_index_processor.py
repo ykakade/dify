@@ -9,11 +9,15 @@ from core.rag.index_processor.constant.doc_type import DocType
 from core.rag.index_processor.constant.index_type import IndexTechniqueType
 from core.rag.index_processor.processor.parent_child_index_processor import ParentChildIndexProcessor
 from core.rag.models.document import AttachmentDocument, ChildDocument, Document
+from enums.creator import CreatorUserRole
+from extensions.storage.storage_type import StorageType
 from graphon.file import File, FileTransferMethod, FileType
+from libs.datetime_utils import naive_utc_now
 from models.account import Account
 from models.dataset import ChildChunk, Dataset, DatasetProcessRule, DocumentCreatedFrom, DocumentSegment
 from models.dataset import Document as DatasetDocument
 from models.enums import DataSourceType, ProcessRuleMode
+from models.model import UploadFile
 from tests.helpers.unit.config_override import config_overrides_context
 
 
@@ -212,19 +216,43 @@ class TestParentChildIndexProcessor:
                 ChildDocument(page_content="child-2", metadata={}),
             ],
         )
-        multimodal_docs = [AttachmentDocument(page_content="image", metadata={})]
         session = self.session
+        uploads = [
+            UploadFile(
+                tenant_id=tenant_id,
+                storage_type=StorageType.LOCAL,
+                key=key,
+                name="image.png",
+                size=1,
+                extension="png",
+                mime_type="image/png",
+                created_by_role=CreatorUserRole.ACCOUNT,
+                created_by="user-1",
+                created_at=naive_utc_now(),
+                used=True,
+            )
+            for tenant_id, key in [(dataset.tenant_id, "own-key"), ("other-tenant", "other-key")]
+        ]
+        session.add_all(uploads)
+        session.commit()
+        multimodal_docs = [
+            AttachmentDocument(page_content="image", metadata={"doc_id": upload.id}) for upload in uploads
+        ]
 
-        with patch("core.rag.index_processor.processor.parent_child_index_processor.Vector") as mock_vector_cls:
+        with (
+            patch("core.rag.index_processor.processor.parent_child_index_processor.Vector") as mock_vector_cls,
+            config_overrides_context(VECTOR_STORE="qdrant", VECTOR_STORE_WHITELIST_ENABLE=False),
+        ):
             vector = mock_vector_cls.return_value
             processor.load(dataset, [parent_doc], multimodal_documents=multimodal_docs, session=session)
 
-        mock_vector_cls.assert_called_once_with(dataset, session=session)
+        mock_vector_cls.assert_called_once_with(dataset, session=None, vector_type="qdrant")
         assert vector.create.call_count == 1
         formatted_docs = vector.create.call_args[0][0]
         assert len(formatted_docs) == 2
         assert all(isinstance(doc, Document) for doc in formatted_docs)
-        vector.create_multimodal.assert_called_once_with(multimodal_docs)
+        vector.create_multimodal.assert_called_once_with(multimodal_docs, upload_file_keys={uploads[0].id: "own-key"})
+        assert not session.in_transaction()
 
     # The rows are usually deleted before this cleanup runs, but the vectors must still go.
     @pytest.mark.parametrize("segment_exists", [True, False])

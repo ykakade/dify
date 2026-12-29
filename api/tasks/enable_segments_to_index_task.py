@@ -190,6 +190,8 @@ def _enable_segments_to_index(
         # save vector index
         try:
             lease.assert_owned()
+            # Embedding and index writes must not run inside the transaction that read these rows.
+            session.commit()
             index_processor.load(dataset, documents, multimodal_documents=multimodal_documents, session=session)
             lease.assert_owned()
             session.commit()

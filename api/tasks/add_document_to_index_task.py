@@ -179,6 +179,8 @@ def _add_document_to_index(dataset_document_id: str, *, lease: KnowledgeIndexing
             index_type = get_dataset_doc_form(dataset, session=session)
             index_processor = IndexProcessorFactory(index_type).init_index_processor()
             lease.assert_owned()
+            # Embedding and index writes must not run inside the transaction that read these rows.
+            session.commit()
             index_processor.load(dataset, documents, multimodal_documents=multimodal_documents, session=session)
             lease.assert_owned()
 

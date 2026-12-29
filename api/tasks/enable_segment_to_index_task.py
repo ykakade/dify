@@ -112,6 +112,8 @@ def enable_segment_to_index_task(segment_id: str):
                     )
 
             # save vector index
+            # Embedding and index writes must not run inside the transaction that read these rows.
+            session.commit()
             index_processor.load(dataset, [document], multimodal_documents=multimodel_documents, session=session)
             session.commit()
 

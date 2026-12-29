@@ -6,7 +6,6 @@ from pathlib import Path
 from typing import Never, override
 
 from dify_vdb_qdrant.qdrant_vector import QdrantConfig, QdrantVector
-from sqlalchemy.orm import Session
 
 from core.rag.datasource.vdb.vector_factory import Vector
 from core.rag.embedding.embedding_base import Embeddings
@@ -65,8 +64,8 @@ class SegmentIndex:
         self.processors.append(type(processor))
         return processor
 
-    def _load_vector(self, dataset: Dataset, session: Session) -> Vector:
-        return Vector(dataset, session=session, embeddings=self.embeddings)
+    def _load_vector(self, dataset: Dataset, vector_type: str) -> Vector:
+        return Vector(dataset, session=None, vector_type=vector_type, embeddings=self.embeddings)
 
     def vector(self, dataset: Dataset) -> QdrantVector:
         return QdrantVector(

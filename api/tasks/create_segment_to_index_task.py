@@ -102,6 +102,8 @@ def create_segment_to_index(
 
             index_type = get_dataset_doc_form(dataset, session=session)
             index_processor = processor_factory(index_type)
+            # Embedding and index writes must not run inside the transaction that read these rows.
+            session.commit()
             index_processor.load(dataset, [document], session=session)
 
             # update segment to completed

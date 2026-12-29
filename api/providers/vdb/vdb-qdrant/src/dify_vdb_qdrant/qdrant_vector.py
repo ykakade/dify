@@ -22,13 +22,13 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from configs import dify_config
+from core.db.session_factory import session_factory
 from core.rag.datasource.vdb.field import Field
 from core.rag.datasource.vdb.vector_base import BaseVector, VectorIndexStructDict
 from core.rag.datasource.vdb.vector_factory import AbstractVectorFactory
 from core.rag.datasource.vdb.vector_type import VectorType
 from core.rag.embedding.embedding_base import Embeddings
 from core.rag.models.document import Document
-from extensions.ext_database import db
 from extensions.ext_redis import redis_client
 from models.dataset import Dataset, DatasetCollectionBinding
 
@@ -587,9 +587,13 @@ class QdrantVectorFactory(AbstractVectorFactory):
         if dataset.collection_binding_id:
             stmt = select(DatasetCollectionBinding).where(DatasetCollectionBinding.id == dataset.collection_binding_id)
             # Annotation bindings may only be flushed in the caller's transaction.
-            # Keep the legacy lookup for workflows initialized with session=None.
-            binding_session = session if session is not None else db.session
-            dataset_collection_binding = binding_session.scalars(stmt).one_or_none()
+            # Without a caller session, read the committed binding in a short session so
+            # that no connection stays checked out during embedding and vector store calls.
+            if session is not None:
+                dataset_collection_binding = session.scalars(stmt).one_or_none()
+            else:
+                with session_factory.create_session() as binding_session:
+                    dataset_collection_binding = binding_session.scalars(stmt).one_or_none()
             if dataset_collection_binding:
                 collection_name = dataset_collection_binding.collection_name
             else:
