@@ -170,10 +170,23 @@ export type AudioTranscriptResponse = {
 
 export type BinaryFileResponse = Blob | File
 
+export type BlockingAnnotationReplyAccountResponse = {
+  id: string
+  name: string
+}
+
+export type BlockingAnnotationReplyResponse = {
+  account: BlockingAnnotationReplyAccountResponse
+  id: string
+}
+
 export type BlockingMetadataResponse = {
+  annotation_reply?: BlockingAnnotationReplyResponse | null
+  reasoning?: {
+    [key: string]: string
+  } | null
   retriever_resources?: Array<BlockingRetrieverResourceResponse> | null
   usage?: BlockingUsageResponse | null
-  [key: string]: unknown
 }
 
 export type BlockingRetrieverResourceResponse = {
@@ -218,9 +231,10 @@ export type BlockingUsageResponse = {
   prompt_price_unit?: string | null
   prompt_tokens?: number | null
   prompt_unit_price?: string | null
+  time_to_first_token?: number | null
+  time_to_generate?: number | null
   total_price?: string | null
   total_tokens?: number | null
-  [key: string]: unknown
 }
 
 export type ButtonStyle = 'accent' | 'default' | 'ghost' | 'primary'
@@ -243,7 +257,6 @@ export type ChatMessageBlockingResponse = {
   metadata: BlockingMetadataResponse
   mode: string
   task_id: string
-  [key: string]: unknown
 }
 
 export type ChatPauseReasonResponse = {
@@ -251,18 +264,23 @@ export type ChatPauseReasonResponse = {
   actions?: Array<JsonObject>
   approval_channels?: Array<string>
   display_in_ui?: boolean | null
+  execution_id?: string | null
   expiration_time?: number | null
   form_content?: string | null
   form_id?: string | null
   form_token?: string | null
+  form_version?: HumanInputFormVersion | null
+  frame_id?: string | null
   inputs?: Array<JsonObject>
   message?: string | null
+  node_execution_id?: string | null
   node_id?: string | null
   node_title?: string | null
   resolved_default_values?: {
     [key: string]: unknown
   }
-  [key: string]: unknown
+  wait_id?: string | null
+  wait_type?: string | null
 }
 
 export type ChatPausedBlockingDataResponse = {
@@ -280,7 +298,6 @@ export type ChatPausedBlockingDataResponse = {
   total_steps: number
   total_tokens: number
   workflow_run_id: string
-  [key: string]: unknown
 }
 
 export type ChatPausedBlockingResponse = {
@@ -295,7 +312,6 @@ export type ChatPausedBlockingResponse = {
   mode: string
   task_id: string
   workflow_run_id: string
-  [key: string]: unknown
 }
 
 export type ChatRequestPayload = {
@@ -427,7 +443,6 @@ export type CompletionBlockingResponse = {
   metadata: BlockingMetadataResponse
   mode: string
   task_id: string
-  [key: string]: unknown
 }
 
 export type CompletionRequestError = ErrorResponse & {
@@ -1473,6 +1488,8 @@ export type HumanInputFormSubmittedError = ErrorResponse & {
   code: 'human_input_form_submitted'
   status: 412
 }
+
+export type HumanInputFormVersion = '1' | '2'
 
 export type HumanInputParagraphResponse = {
   default: HumanInputStringSourceResponse | null
@@ -4530,14 +4547,12 @@ export type WorkflowFinishedBlockingDataResponse = {
   total_steps: number
   total_tokens: number
   workflow_id: string
-  [key: string]: unknown
 }
 
 export type WorkflowFinishedBlockingResponse = {
   data: WorkflowFinishedBlockingDataResponse
   task_id: string
   workflow_run_id: string
-  [key: string]: unknown
 }
 
 export type WorkflowLogQuery = {
@@ -4556,18 +4571,23 @@ export type WorkflowPauseReasonResponse = {
   actions?: Array<JsonObject>
   approval_channels?: Array<string>
   display_in_ui?: boolean | null
+  execution_id?: string | null
   expiration_time?: number | null
   form_content?: string | null
   form_id?: string | null
   form_token?: string | null
+  form_version?: HumanInputFormVersion | null
+  frame_id?: string | null
   inputs?: Array<JsonObject>
   message?: string | null
+  node_execution_id?: string | null
   node_id?: string | null
   node_title?: string | null
   resolved_default_values?: {
     [key: string]: unknown
   }
-  [key: string]: unknown
+  wait_id?: string | null
+  wait_type?: string | null
 }
 
 export type WorkflowPausedBlockingDataResponse = {
@@ -4585,14 +4605,12 @@ export type WorkflowPausedBlockingDataResponse = {
   total_steps: number
   total_tokens: number
   workflow_id: string
-  [key: string]: unknown
 }
 
 export type WorkflowPausedBlockingResponse = {
   data: WorkflowPausedBlockingDataResponse
   task_id: string
   workflow_run_id: string
-  [key: string]: unknown
 }
 
 export type WorkflowRunForLogResponse = {

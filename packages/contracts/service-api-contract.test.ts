@@ -116,6 +116,55 @@ describe('generated Service API schemas', () => {
     ).toBe(false)
   })
 
+  it('preserves pause reasons and metadata in paused Chatflow responses', () => {
+    const id = '00000000-0000-4000-8000-000000000001'
+    const message = {
+      answer: 'Hello',
+      conversation_id: id,
+      created_at: 1_700_000_000,
+      id,
+      message_id: id,
+      metadata: {
+        annotation_reply: { account: { id, name: 'Annotator' }, id },
+        reasoning: { 'llm-1': 'Compare both options.' },
+        usage: { time_to_first_token: 0.25, time_to_generate: 1.5, total_tokens: 3 },
+      },
+      mode: 'advanced-chat',
+      workflow_run_id: id,
+    }
+    const response = {
+      ...message,
+      data: {
+        ...message,
+        elapsed_time: 1.5,
+        paused_nodes: ['form-node', 'agent-node'],
+        reasons: [
+          {
+            TYPE: 'human_input_required',
+            form_id: id,
+            form_version: '2',
+            node_execution_id: 'form-execution',
+          },
+          {
+            TYPE: 'external_wait',
+            execution_id: 'agent-execution',
+            frame_id: 'frame-1',
+            node_execution_id: 'agent-execution',
+            wait_id: 'wait-1',
+            wait_type: 'dify.external_agent',
+          },
+        ],
+        status: 'paused',
+        total_steps: 2,
+        total_tokens: 3,
+      },
+      event: 'workflow_paused',
+      task_id: id,
+    }
+
+    expect(zPostChatMessagesResponse.parse(response)).toEqual(response)
+  })
+
   it('accepts SSE text for mixed JSON and event-stream responses', () => {
     const eventStream = 'data: {"event":"ping"}\n\n'
 

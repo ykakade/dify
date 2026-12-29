@@ -410,6 +410,31 @@ def test_service_openapi_documents_blocking_retriever_resources(openapi_json: Op
     } <= resource["properties"].keys()
 
 
+def test_service_openapi_closes_blocking_response_schemas(openapi_json: OpenAPIJSONLoader) -> None:
+    from controllers.service_api import bp as service_api_bp
+
+    payload = json.loads(openapi_json(service_api_bp, "/v1/openapi.json", True))
+    schemas = payload["components"]["schemas"]
+    pause_fields = {"form_version", "node_execution_id", "wait_type", "wait_id", "frame_id", "execution_id"}
+
+    for name, fields in {
+        "BlockingUsageResponse": {"time_to_first_token", "time_to_generate"},
+        "BlockingMetadataResponse": {"annotation_reply", "reasoning"},
+        "ChatPauseReasonResponse": pause_fields,
+        "WorkflowPauseReasonResponse": pause_fields,
+        "ChatMessageBlockingResponse": set(),
+        "ChatPausedBlockingDataResponse": set(),
+        "ChatPausedBlockingResponse": set(),
+        "CompletionBlockingResponse": set(),
+        "WorkflowFinishedBlockingDataResponse": set(),
+        "WorkflowPausedBlockingDataResponse": set(),
+        "WorkflowFinishedBlockingResponse": set(),
+        "WorkflowPausedBlockingResponse": set(),
+    }.items():
+        assert fields <= schemas[name]["properties"].keys(), name
+        assert schemas[name].get("additionalProperties") is not True, name
+
+
 def test_service_openapi_documents_non_json_response_media_types(openapi_json: OpenAPIJSONLoader) -> None:
     from controllers.service_api import bp as service_api_bp
 

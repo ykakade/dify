@@ -140,6 +140,24 @@ export const zBinaryFileResponse = z.custom<Blob | File>(
 )
 
 /**
+ * BlockingAnnotationReplyAccountResponse
+ */
+export const zBlockingAnnotationReplyAccountResponse = z.object({
+  id: z.uuid(),
+  name: z.string(),
+})
+
+/**
+ * BlockingAnnotationReplyResponse
+ *
+ * Annotation that supplied the answer, with the account that wrote it.
+ */
+export const zBlockingAnnotationReplyResponse = z.object({
+  account: zBlockingAnnotationReplyAccountResponse,
+  id: z.uuid(),
+})
+
+/**
  * BlockingUsageResponse
  */
 export const zBlockingUsageResponse = z.object({
@@ -153,6 +171,8 @@ export const zBlockingUsageResponse = z.object({
   prompt_price_unit: z.string().nullish(),
   prompt_tokens: z.int().nullish(),
   prompt_unit_price: z.string().nullish(),
+  time_to_first_token: z.number().nullish(),
+  time_to_generate: z.number().nullish(),
   total_price: z.string().nullish(),
   total_tokens: z.int().nullish(),
 })
@@ -1476,6 +1496,13 @@ export const zHumanInputFormSubmittedError = zErrorResponse.and(
 )
 
 /**
+ * HumanInputFormVersion
+ *
+ * Version of a paused Human Input form; it selects the matching submission API.
+ */
+export const zHumanInputFormVersion = z.enum(['1', '2'])
+
+/**
  * IndexInfoResponse
  */
 export const zIndexInfoResponse = z.object({
@@ -1535,15 +1562,21 @@ export const zChatPauseReasonResponse = z.object({
   actions: z.array(zJsonObject).optional(),
   approval_channels: z.array(z.string()).optional(),
   display_in_ui: z.boolean().nullish(),
+  execution_id: z.string().nullish(),
   expiration_time: z.int().nullish(),
   form_content: z.string().nullish(),
   form_id: z.uuid().nullish(),
   form_token: z.string().nullish(),
+  form_version: zHumanInputFormVersion.nullish(),
+  frame_id: z.string().nullish(),
   inputs: z.array(zJsonObject).optional(),
   message: z.string().nullish(),
+  node_execution_id: z.string().nullish(),
   node_id: z.string().nullish(),
   node_title: z.string().nullish(),
   resolved_default_values: z.record(z.string(), z.unknown()).optional(),
+  wait_id: z.string().nullish(),
+  wait_type: z.string().nullish(),
 })
 
 export const zJsonValueType = z.unknown()
@@ -3986,6 +4019,8 @@ export const zBlockingRetrieverResourceResponse = z.object({
  * BlockingMetadataResponse
  */
 export const zBlockingMetadataResponse = z.object({
+  annotation_reply: zBlockingAnnotationReplyResponse.nullish(),
+  reasoning: z.record(z.string(), z.string()).nullish(),
   retriever_resources: z.array(zBlockingRetrieverResourceResponse).nullish(),
   usage: zBlockingUsageResponse.nullish(),
 })
@@ -6055,15 +6090,21 @@ export const zWorkflowPauseReasonResponse = z.object({
   actions: z.array(zJsonObject).optional(),
   approval_channels: z.array(z.string()).optional(),
   display_in_ui: z.boolean().nullish(),
+  execution_id: z.string().nullish(),
   expiration_time: z.int().nullish(),
   form_content: z.string().nullish(),
   form_id: z.uuid().nullish(),
   form_token: z.string().nullish(),
+  form_version: zHumanInputFormVersion.nullish(),
+  frame_id: z.string().nullish(),
   inputs: z.array(zJsonObject).optional(),
   message: z.string().nullish(),
+  node_execution_id: z.string().nullish(),
   node_id: z.string().nullish(),
   node_title: z.string().nullish(),
   resolved_default_values: z.record(z.string(), z.unknown()).optional(),
+  wait_id: z.string().nullish(),
+  wait_type: z.string().nullish(),
 })
 
 /**

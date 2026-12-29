@@ -4340,10 +4340,28 @@ Audio size exceeded. {message}
 | ---- | ---- | ----------- | -------- |
 | BinaryFileResponse | string |  |  |
 
+#### BlockingAnnotationReplyAccountResponse
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| id | string (uuid) |  | Yes |
+| name | string |  | Yes |
+
+#### BlockingAnnotationReplyResponse
+
+Annotation that supplied the answer, with the account that wrote it.
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| account | [BlockingAnnotationReplyAccountResponse](#blockingannotationreplyaccountresponse) |  | Yes |
+| id | string (uuid) |  | Yes |
+
 #### BlockingMetadataResponse
 
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
+| annotation_reply | [BlockingAnnotationReplyResponse](#blockingannotationreplyresponse) |  | No |
+| reasoning | object | Separated reasoning text, keyed by the ID of the LLM node that produced it. | No |
 | retriever_resources | [ [BlockingRetrieverResourceResponse](#blockingretrieverresourceresponse) ] |  | No |
 | usage | [BlockingUsageResponse](#blockingusageresponse) |  | No |
 
@@ -4392,6 +4410,8 @@ Audio size exceeded. {message}
 | prompt_price_unit | string |  | No |
 | prompt_tokens | integer |  | No |
 | prompt_unit_price | string |  | No |
+| time_to_first_token | number |  | No |
+| time_to_generate | number |  | No |
 | total_price | string |  | No |
 | total_tokens | integer |  | No |
 
@@ -4435,15 +4455,21 @@ Public pause reason emitted by a blocking Chatflow execution.
 | actions | [ [JSONObject](#jsonobject) ] |  | No |
 | approval_channels | [ string ] |  | No |
 | display_in_ui | boolean |  | No |
+| execution_id | string | Node execution ID, repeated for waits on an external Agent. | No |
 | expiration_time | integer |  | No |
 | form_content | string |  | No |
 | form_id | string |  | No |
 | form_token | string |  | No |
+| form_version | [HumanInputFormVersion](#humaninputformversion) | Form version, which selects the matching submission API. | No |
+| frame_id | string | ID of the execution frame that contains the waiting node execution. | No |
 | inputs | [ [JSONObject](#jsonobject) ] |  | No |
 | message | string |  | No |
+| node_execution_id | string | ID of the node execution that requested the pause. | No |
 | node_id | string |  | No |
 | node_title | string |  | No |
 | resolved_default_values | object |  | No |
+| wait_id | string | Identifier of the awaited external work. | No |
+| wait_type | string | Kind of external work an `external_wait` pause awaits. | No |
 
 #### ChatPausedBlockingDataResponse
 
@@ -5686,6 +5712,14 @@ This form has already been submitted by another user, form_id={form_id}
 | Name | Type | Description | Required |
 | ---- | ---- | ----------- | -------- |
 | HumanInputFormSubmittedError |  | This form has already been submitted by another user, form_id={form_id} |  |
+
+#### HumanInputFormVersion
+
+Version of a paused Human Input form; it selects the matching submission API.
+
+| Name | Type | Description | Required |
+| ---- | ---- | ----------- | -------- |
+| HumanInputFormVersion | string, <br>**Available values:** "1", "2" | Version of a paused Human Input form; it selects the matching submission API. |  |
 
 #### HumanInputParagraphResponse
 
@@ -8293,15 +8327,21 @@ Public pause reason emitted by a blocking Workflow execution.
 | actions | [ [JSONObject](#jsonobject) ] |  | No |
 | approval_channels | [ string ] |  | No |
 | display_in_ui | boolean |  | No |
+| execution_id | string | Node execution ID, repeated for waits on an external Agent. | No |
 | expiration_time | integer |  | No |
 | form_content | string |  | No |
 | form_id | string |  | No |
 | form_token | string |  | No |
+| form_version | [HumanInputFormVersion](#humaninputformversion) | Form version, which selects the matching submission API. | No |
+| frame_id | string | ID of the execution frame that contains the waiting node execution. | No |
 | inputs | [ [JSONObject](#jsonobject) ] |  | No |
 | message | string |  | No |
+| node_execution_id | string | ID of the node execution that requested the pause. | No |
 | node_id | string |  | No |
 | node_title | string |  | No |
 | resolved_default_values | object |  | No |
+| wait_id | string | Identifier of the awaited external work. | No |
+| wait_type | string | Kind of external work an `external_wait` pause awaits. | No |
 
 #### WorkflowPausedBlockingDataResponse
 

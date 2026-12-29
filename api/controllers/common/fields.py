@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from enum import StrEnum
 from typing import Annotated, Any, Literal
 
 from dify_agent.protocol.knowledge_fs import KnowledgeFsCitation
@@ -142,8 +143,6 @@ class SystemParameters(BaseModel):
 
 
 class BlockingUsageResponse(ResponseModel):
-    model_config = ConfigDict(extra="allow")
-
     prompt_tokens: int | None = None
     prompt_unit_price: DecimalString | None = None
     prompt_price_unit: DecimalString | None = None
@@ -156,6 +155,8 @@ class BlockingUsageResponse(ResponseModel):
     total_price: DecimalString | None = None
     currency: str | None = None
     latency: DoubleNumber | None = None
+    time_to_first_token: DoubleNumber | None = None
+    time_to_generate: DoubleNumber | None = None
 
 
 class BlockingRetrieverResourceResponse(ResponseModel):
@@ -187,16 +188,28 @@ class BlockingRetrieverResourceResponse(ResponseModel):
     created_at: Int64 | None = None
 
 
-class BlockingMetadataResponse(ResponseModel):
-    model_config = ConfigDict(extra="allow")
+class BlockingAnnotationReplyAccountResponse(ResponseModel):
+    id: UUIDString
+    name: str
 
+
+class BlockingAnnotationReplyResponse(ResponseModel):
+    """Annotation that supplied the answer, with the account that wrote it."""
+
+    id: UUIDString
+    account: BlockingAnnotationReplyAccountResponse
+
+
+class BlockingMetadataResponse(ResponseModel):
+    annotation_reply: BlockingAnnotationReplyResponse | None = None
     usage: BlockingUsageResponse | None = None
     retriever_resources: list[BlockingRetrieverResourceResponse] | None = None
+    reasoning: dict[str, str] | None = Field(
+        default=None, description="Separated reasoning text, keyed by the ID of the LLM node that produced it."
+    )
 
 
 class ChatMessageBlockingResponse(ResponseModel):
-    model_config = ConfigDict(extra="allow")
-
     event: Literal["message"]
     task_id: UUIDString
     id: UUIDString
@@ -208,10 +221,27 @@ class ChatMessageBlockingResponse(ResponseModel):
     created_at: Int64
 
 
-class PauseReasonResponseBase(ResponseModel):
-    model_config = ConfigDict(extra="allow")
+class HumanInputFormVersion(StrEnum):
+    """Version of a paused Human Input form; it selects the matching submission API."""
 
+    V1 = "1"
+    V2 = "2"
+
+
+class PauseReasonResponseBase(ResponseModel):
+    """Fields of every public pause reason; ``TYPE`` determines which of them are present.
+
+    ``human_input_required`` reasons carry the form fields, ``scheduled_pause`` reasons carry
+    ``message``, and ``external_wait`` reasons carry the wait fields.
+    """
+
+    form_version: HumanInputFormVersion | None = Field(
+        default=None, description="Form version, which selects the matching submission API."
+    )
     form_id: UUIDString | None = None
+    node_execution_id: str | None = Field(
+        default=None, description="ID of the node execution that requested the pause."
+    )
     node_id: str | None = None
     node_title: str | None = None
     form_content: str | None = None
@@ -223,6 +253,14 @@ class PauseReasonResponseBase(ResponseModel):
     approval_channels: list[str] = Field(default_factory=list)
     expiration_time: Int64 | None = None
     message: str | None = None
+    wait_type: str | None = Field(default=None, description="Kind of external work an `external_wait` pause awaits.")
+    wait_id: str | None = Field(default=None, description="Identifier of the awaited external work.")
+    frame_id: str | None = Field(
+        default=None, description="ID of the execution frame that contains the waiting node execution."
+    )
+    execution_id: str | None = Field(
+        default=None, description="Node execution ID, repeated for waits on an external Agent."
+    )
 
 
 class ChatPauseReasonResponse(PauseReasonResponseBase):
@@ -238,8 +276,6 @@ class WorkflowPauseReasonResponse(PauseReasonResponseBase):
 
 
 class ChatPausedBlockingDataResponse(ResponseModel):
-    model_config = ConfigDict(extra="allow")
-
     id: UUIDString
     mode: str
     conversation_id: UUIDString
@@ -257,8 +293,6 @@ class ChatPausedBlockingDataResponse(ResponseModel):
 
 
 class ChatPausedBlockingResponse(ResponseModel):
-    model_config = ConfigDict(extra="allow")
-
     event: Literal["workflow_paused"]
     task_id: UUIDString
     id: UUIDString
@@ -284,8 +318,6 @@ class ChatBlockingResponse(
 
 
 class CompletionBlockingResponse(ResponseModel):
-    model_config = ConfigDict(extra="allow")
-
     event: str
     task_id: UUIDString
     id: UUIDString
@@ -297,8 +329,6 @@ class CompletionBlockingResponse(ResponseModel):
 
 
 class WorkflowBlockingDataBase(ResponseModel):
-    model_config = ConfigDict(extra="allow")
-
     id: UUIDString
     workflow_id: UUIDString
     outputs: dict[str, Any] | None
@@ -321,16 +351,12 @@ class WorkflowPausedBlockingDataResponse(WorkflowBlockingDataBase):
 
 
 class WorkflowFinishedBlockingResponse(ResponseModel):
-    model_config = ConfigDict(extra="allow")
-
     task_id: UUIDString
     workflow_run_id: UUIDString
     data: WorkflowFinishedBlockingDataResponse
 
 
 class WorkflowPausedBlockingResponse(ResponseModel):
-    model_config = ConfigDict(extra="allow")
-
     task_id: UUIDString
     workflow_run_id: UUIDString
     data: WorkflowPausedBlockingDataResponse
